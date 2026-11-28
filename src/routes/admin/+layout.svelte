@@ -24,7 +24,7 @@
 	import { toaster } from '#lib/toaster.ts';
 	import { onMount, setContext } from 'svelte';
 	import { createBroadcastClient } from '#lib/broadcast/client.ts';
-	import { refreshAll } from '$app/navigation';
+	import { afterNavigate, refreshAll } from '$app/navigation';
 	import { followRevisions } from '#lib/components/admin/follow-revisions.ts';
 
 	let { children } = $props();
@@ -116,11 +116,22 @@
 	let sync = $state({ deferred: false, error: false });
 	let flush = $state<() => Promise<void>>(async () => {});
 
+	// Plain forms touched since their last submit; a refresh would overwrite what was typed.
+	// ManagementForm keeps its own draft and marks itself `data-managed-form`.
+	// shortcut: dirtiness is "touched since last submit", not a value diff; typing then undoing still defers.
+	const dirty = new Set<HTMLFormElement>();
+	const canRefresh = () => ![...dirty].some((form) => form.isConnected);
+	function touch(event: Event) {
+		const form = (event.target as HTMLInputElement).form;
+		if (form && !form.hasAttribute('data-managed-form')) dirty.add(form);
+	}
+	afterNavigate(() => dirty.clear());
+
 	onMount(() => {
 		const unsubscribe = broadcastClient.subscribe((state) => (broadcast = state));
 		const follower = followRevisions(broadcastClient, {
 			refresh: refreshAll,
-			canRefresh: () => true,
+			canRefresh,
 			onState: (state) => (sync = state)
 		});
 		flush = follower.flush;
@@ -139,7 +150,13 @@
 	});
 </script>
 
-<div class="flex h-dvh flex-col overflow-clip bg-surface-50-950 text-surface-950-50">
+<div
+	class="flex h-dvh flex-col overflow-clip bg-surface-50-950 text-surface-950-50"
+	oninput={touch}
+	onchange={touch}
+	onsubmit={(event) => dirty.delete(event.target as HTMLFormElement)}
+	onreset={(event) => dirty.delete(event.target as HTMLFormElement)}
+>
 	<a
 		class="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:rounded-base focus:preset-filled-primary-500 focus:p-3"
 		href="#main-content"

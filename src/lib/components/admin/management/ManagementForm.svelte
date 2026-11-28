@@ -82,6 +82,7 @@
 
 <form
 	method="POST"
+	data-managed-form
 	{action}
 	class="space-y-4"
 	use:enhance={({ formData, cancel }) => {
