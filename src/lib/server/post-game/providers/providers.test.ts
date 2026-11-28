@@ -219,6 +219,9 @@ describe('strict v4 normalization', () => {
 	});
 	it('still fails the whole discovery for a provider error envelope', () => {
 		expect(() => decodeHenrikCandidates(rateLimit, 5)).toThrow(PostGameProviderError);
+		expect(() => decodeHenrikCandidates(rateLimit, 5)).toThrow(
+			expect.objectContaining({ code: 'rate-limit' })
+		);
 	});
 });
 describe('explicit Henrik requests', () => {

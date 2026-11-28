@@ -160,7 +160,8 @@
 			<p class="text-sm text-surface-600-400">
 				Enter the GStack PC's IP and port. Use 57780 for HTTP (recommended on LAN) or 57781 for
 				HTTPS. HTTPS uses GStack's self-signed certificate, which this server must trust (see
-				docs/LIVE-PROVIDERS.md).
+				docs/LIVE-PROVIDERS.md). Keep the Expansion Client running for ability and enhanced
+				health/shield data.
 			</p>
 		</section>
 

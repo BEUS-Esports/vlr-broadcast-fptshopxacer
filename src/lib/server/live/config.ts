@@ -54,17 +54,18 @@ const gstackInvalid = () =>
 export function gstackAddress(value: unknown): URL {
 	if (typeof value !== 'string' || value.length > 2048) throw gstackInvalid();
 	const text = value.trim();
+	const hasScheme = /^[a-z][a-z\d+.-]*:\/\//i.test(text);
 	let url: URL;
 	try {
-		url = new URL(
-			text.includes('://') ? text : `${text.endsWith(':57781') ? 'https' : 'http'}://${text}`
-		);
+		url = new URL(hasScheme ? text : `http://${text}`);
 	} catch {
 		throw gstackInvalid();
 	}
 	if (!['http:', 'https:'].includes(url.protocol)) throw gstackInvalid();
 	if (url.username || url.password)
 		throw new SaveError('invalid', 'GStack address: remove the user name and password.');
+	// A scheme-less address on GStack's HTTPS port means HTTPS.
+	if (!hasScheme && url.port === '57781') url.protocol = 'https:';
 	if (!url.port) url.port = url.protocol === 'https:' ? '57781' : '57780';
 	return new URL(url.origin + '/');
 }

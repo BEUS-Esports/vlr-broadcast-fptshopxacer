@@ -157,10 +157,12 @@ test('server-owned live provider keeps keys private, shares one upstream, and ho
 		const failed = await result;
 		expect(failed.status()).toBe(400);
 		expect(await failed.text()).not.toContain(secret);
+		expect(await failed.text()).not.toContain('user:password');
 		await expect(page.getByRole('alert')).toContainText(
 			'GStack address: remove the user name and password.'
 		);
 		expect(await page.content()).not.toContain(secret);
+		expect(await page.content()).not.toContain('user:password');
 
 		// Failed forms must clear the submitted password; enter it again for the valid save.
 		await page

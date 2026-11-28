@@ -10,15 +10,22 @@ describe('gstackAddress', () => {
 		['https://192.168.1.20', 'https://192.168.1.20:57781/'],
 		['http://192.168.1.20:57780/livenow?x=1#y', 'http://192.168.1.20:57780/'],
 		['  gstack-pc.local:57780  ', 'http://gstack-pc.local:57780/'],
-		['http://localhost:57780/', 'http://localhost:57780/']
+		['http://localhost:57780/', 'http://localhost:57780/'],
+		['192.168.1.20:57781/', 'https://192.168.1.20:57781/'],
+		['192.168.1.20:57781/livenow?x=1', 'https://192.168.1.20:57781/'],
+		['[fe80::1]:57780', 'http://[fe80::1]:57780/']
 	])('normalizes %s', (input, expected) => expect(gstackAddress(input).href).toBe(expected));
-	it.each(['', 'http://user:pass@192.168.1.20:57780', 'ftp://192.168.1.20', 'not a host!!', 42])(
-		'rejects %s with a value-free SaveError',
-		(input) => {
-			expect(() => gstackAddress(input)).toThrow(SaveError);
-			expect(() => gstackAddress(input)).toThrow(/^GStack address:/);
-		}
-	);
+	it.each([
+		'',
+		'http://user:pass@192.168.1.20:57780',
+		'user:pass@192.168.1.20:57780',
+		'ftp://192.168.1.20',
+		'not a host!!',
+		42
+	])('rejects %s with a value-free SaveError', (input) => {
+		expect(() => gstackAddress(input)).toThrow(SaveError);
+		expect(() => gstackAddress(input)).toThrow(/^GStack address:/);
+	});
 });
 it('validates server-only endpoints and never returns submitted credentials', () => {
 	const config = normalizeConfig({
