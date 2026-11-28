@@ -17,6 +17,12 @@ The application server opens the provider connections, so the endpoints must be 
 
 The GStack reference folder is ignored by Git, and none of its code or assets are bundled.
 
+### GStack on a LAN
+
+Enter the GStack PC's address as `IP:port` in Settings, for example `192.168.1.20:57780`. Plain HTTP on 57780 needs no setup and is recommended on a LAN.
+
+The broadcast server makes the GStack connection, not the operator's browser. For HTTPS (57781/57773), export GStack's self-signed certificate and start the server with `NODE_EXTRA_CA_CERTS=/path/to/gstack.pem`. Trusting the certificate in the operator's browser has no effect.
+
 ## Attribution
 
 - GStack outputs have no watermark.

@@ -24,12 +24,12 @@ export const defaultConfig: LiveProviderConfig = {
 };
 function endpoint(value: unknown) {
 	if (typeof value !== 'string' || value.length > 2048)
-		throw new Error('Enter a valid HTTP or HTTPS provider address.');
+		throw new SaveError('invalid', 'Enter a valid HTTP or HTTPS provider address.');
 	let url: URL;
 	try {
 		url = new URL(value.trim());
 	} catch {
-		throw new Error('Enter a valid HTTP or HTTPS provider address.');
+		throw new SaveError('invalid', 'Enter a valid HTTP or HTTPS provider address.');
 	}
 	if (
 		!['http:', 'https:'].includes(url.protocol) ||
@@ -39,7 +39,10 @@ function endpoint(value: unknown) {
 		url.hash ||
 		url.pathname !== '/'
 	)
-		throw new Error('Use an HTTP or HTTPS host without credentials, query parameters or a path.');
+		throw new SaveError(
+			'invalid',
+			'Use an HTTP or HTTPS host without credentials, query parameters or a path.'
+		);
 	return url;
 }
 const gstackInvalid = () =>
@@ -67,10 +70,10 @@ export function gstackAddress(value: unknown): URL {
 }
 export function normalizeConfig(input: unknown, requireSpectra = true): LiveProviderConfig {
 	if (!input || typeof input !== 'object' || Array.isArray(input))
-		throw new Error('Invalid provider settings.');
+		throw new SaveError('invalid', 'Invalid provider settings.');
 	const value = input as Record<string, unknown>;
 	if (!['eu', 'na', 'custom'].includes(value.spectraRegion as string))
-		throw new Error('Choose a Spectra region or custom host.');
+		throw new SaveError('invalid', 'Choose a Spectra region or custom host.');
 	const region = value.spectraRegion as LiveProviderConfig['spectraRegion'];
 	const host = endpoint(
 		region === 'custom' ? value.spectraHost : `https://${region}.valospectra.com`
@@ -85,9 +88,12 @@ export function normalizeConfig(input: unknown, requireSpectra = true): LiveProv
 		groupCode.length > 128 ||
 		[...groupCode].some((char) => char.charCodeAt(0) < 32)
 	)
-		throw new Error('Enter a Spectra group code (up to 128 characters).');
+		throw new SaveError('invalid', 'Enter a Spectra group code (up to 128 characters).');
 	if (typeof value.accessKey !== 'string' || value.accessKey.length > 2048)
-		throw new Error('Enter a valid access key or leave it blank for a custom server.');
+		throw new SaveError(
+			'invalid',
+			'Enter a valid access key or leave it blank for a custom server.'
+		);
 	return {
 		revision:
 			Number.isSafeInteger(value.revision) && (value.revision as number) > 0

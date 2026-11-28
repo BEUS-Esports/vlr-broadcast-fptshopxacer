@@ -6,6 +6,7 @@ import {
 	syncLiveBinding
 } from '#lib/server/live/runtime.ts';
 import { buildBroadcastSnapshot } from '#lib/server/broadcast/snapshot.ts';
+import { SaveError } from '#lib/server/services/save-error.ts';
 
 export const load: PageServerLoad = async () => getLiveSettings();
 export const actions: Actions = {
@@ -41,11 +42,14 @@ export const actions: Actions = {
 				connect
 			);
 			return { saved: true };
-		} catch {
+		} catch (cause) {
 			// Never pass this form to formError: it echoes submitted values, including the access key.
+			// SaveError messages are static strings, so they are safe to show.
 			return fail(400, {
 				error:
-					'Could not save provider settings. Check the addresses, region, limits and credentials, then reload if another operator changed them.'
+					cause instanceof SaveError
+						? cause.message
+						: 'Could not save provider settings. Check the addresses, region, limits and credentials, then reload if another operator changed them.'
 			});
 		}
 	}
