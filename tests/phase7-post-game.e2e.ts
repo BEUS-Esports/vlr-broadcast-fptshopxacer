@@ -71,7 +71,6 @@ test('Henrik choice, mapping/diff, import, manual conflict and persistent scoped
 	await chooseHenrik(page);
 	await expect(page.getByRole('button', { name: 'Confirm Import', exact: true })).toBeDisabled();
 	await page.getByLabel('Map provider player 1', { exact: true }).selectOption('pg-0');
-	await page.getByRole('button', { name: 'Review updated mappings', exact: true }).click();
 	await expect(review.getByText('Renamed#EVENT · manual mapping', { exact: true })).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Confirm Import', exact: true })).toBeEnabled();
 	// A manual save invalidates confirmation but leaves the prior report visible.
