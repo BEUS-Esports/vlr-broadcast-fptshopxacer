@@ -148,6 +148,13 @@
       "when": 1795159570428,
       "tag": "0020_stingers",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1795905091452,
+      "tag": "0021_settings_revision_triggers",
+      "breakpoints": true
     }
   ]
 }
