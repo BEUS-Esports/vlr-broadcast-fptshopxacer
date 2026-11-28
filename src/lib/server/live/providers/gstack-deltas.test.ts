@@ -5,6 +5,28 @@ import { createGStackAccumulator, normalizeGStack, parseGStackMessage } from './
 const context = { generation: 1, selectedGameId: 'game-1', receivedAt: 1000 };
 
 describe('GStack safe command protocol', () => {
+	it('seeds the real /livenow shape, whose player keys are TeamLeftPlayer1..5', () => {
+		const team = (side: 'Left' | 'Right') =>
+			Object.fromEntries(
+				[1, 2, 3, 4, 5].map((slot) => [
+					`Team${side}Player${slot}`,
+					{ ...gstackFixture().TeamLeft[0], Name: '', Agent: 'Reyna' }
+				])
+			);
+		const accumulator = createGStackAccumulator();
+		expect(
+			accumulator.seed({
+				...gstackFixture(),
+				TeamLeft: team('Left'),
+				TeamRight: team('Right')
+			}).accepted
+		).toBe(true);
+		// A delta must update the seeded player, not add a second record for the same slot.
+		expect(accumulator.apply("[ExecuteScript]: SetUltiPoints(0,1,'3','8')").accepted).toBe(true);
+		const state = normalizeGStack(accumulator.getSnapshot(), context).state!;
+		expect(state.teams.map((t) => t.players.length)).toEqual([5, 5]);
+		expect(state.teams[0].players[0].ultimate).toMatchObject({ current: 3, required: 8 });
+	});
 	it('parses literal quoted commas and escaped quotes without executing input', () => {
 		expect(parseGStackMessage("[ExecuteScript]: SetNamePlayer(0,1,'O\\'Brien, A');")).toEqual({
 			kind: 'script',

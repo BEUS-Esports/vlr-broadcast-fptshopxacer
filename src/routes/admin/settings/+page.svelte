@@ -145,18 +145,23 @@
 		<section class="admin-editor space-y-4" aria-label="GStack settings">
 			<h2 class="h3">GStack</h2>
 			<label class="label">
-				<span>Server address</span>
+				<span>GStack PC address</span>
 				<input
 					class="input"
 					name="gstackUrl"
-					type="url"
+					type="text"
+					aria-label="Server address"
+					placeholder="192.168.1.20:57780"
+					autocomplete="off"
 					value={data.config.gstackUrl}
 					required={provider === 'gstack'}
 				/>
 			</label>
 			<p class="text-sm text-surface-600-400">
-				The server reads /livenow and the VHUD command stream. Keep the Expansion Client running for
-				ability and enhanced health/shield data.
+				Enter the GStack PC's IP and port. Use 57780 for HTTP (recommended on LAN) or 57781 for
+				HTTPS. HTTPS uses GStack's self-signed certificate, which this server must trust (see
+				docs/LIVE-PROVIDERS.md). Keep the Expansion Client running for ability and enhanced
+				health/shield data.
 			</p>
 		</section>
 
@@ -239,8 +244,8 @@
 			</p>
 		</section>
 
-		{#if form?.error}<p role="alert">{form.error}</p>{/if}
 		{#if form?.saved}<p role="status">Settings saved.</p>{/if}
+		{#if form?.error}<p role="alert">{form.error}</p>{/if}
 		<div class="flex flex-wrap gap-3">
 			<button class="btn preset-tonal-primary" type="submit">Save settings</button>
 			<button class="btn preset-filled-primary-500" type="submit" name="connect" value="on"

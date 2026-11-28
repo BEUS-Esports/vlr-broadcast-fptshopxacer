@@ -8,6 +8,7 @@ import {
 	removeLegacyProviderConfig
 } from '#lib/server/live/config.ts';
 import { decryptSecret, encryptSecret } from './secrets';
+import { SaveError } from '../services/save-error';
 
 export const henrikdevAffinities = ['ap', 'br', 'eu', 'kr', 'latam', 'na'] as const;
 export const henrikdevPlatforms = ['pc', 'console'] as const;
@@ -50,12 +51,12 @@ export const defaultProviderSettings: ProviderSettingsValue = {
 
 function host(value: unknown, name: string) {
 	if (typeof value !== 'string' || value.length > 2048)
-		throw new Error(`Enter a valid ${name} host.`);
+		throw new SaveError('invalid', `Enter a valid ${name} host.`);
 	let url: URL;
 	try {
 		url = new URL(value.trim());
 	} catch {
-		throw new Error(`Enter a valid ${name} host.`);
+		throw new SaveError('invalid', `Enter a valid ${name} host.`);
 	}
 	if (
 		!['http:', 'https:'].includes(url.protocol) ||
@@ -65,7 +66,8 @@ function host(value: unknown, name: string) {
 		url.hash ||
 		url.pathname !== '/'
 	)
-		throw new Error(
+		throw new SaveError(
+			'invalid',
 			`Use an HTTP or HTTPS ${name} host without credentials, query parameters or a path.`
 		);
 	return url.origin;
@@ -75,7 +77,7 @@ function boundedInteger(value: unknown, fallback: number, min: number, max: numb
 	const result =
 		typeof value === 'string' && value.trim() ? Number(value.trim()) : (value ?? fallback);
 	if (!Number.isSafeInteger(result) || (result as number) < min || (result as number) > max)
-		throw new Error(`${name} must be between ${min} and ${max}.`);
+		throw new SaveError('invalid', `${name} must be between ${min} and ${max}.`);
 	return result as number;
 }
 
@@ -95,15 +97,15 @@ export function normalizeProviderSettings(
 		false
 	);
 	if (!henrikdevAffinities.includes(value.henrikdevAffinity))
-		throw new Error('Choose a HenrikDev Riot affinity.');
+		throw new SaveError('invalid', 'Choose a HenrikDev Riot affinity.');
 	if (!henrikdevPlatforms.includes(value.henrikdevPlatform))
-		throw new Error('Choose a HenrikDev platform.');
+		throw new SaveError('invalid', 'Choose a HenrikDev platform.');
 	if (
 		typeof value.henrikdevApiKey !== 'string' ||
 		value.henrikdevApiKey.length > 2048 ||
 		/[\r\n]/.test(value.henrikdevApiKey)
 	)
-		throw new Error('Enter a valid HenrikDev API key.');
+		throw new SaveError('invalid', 'Enter a valid HenrikDev API key.');
 	return {
 		revision: Number.isSafeInteger(value.revision) && value.revision > 0 ? value.revision : 1,
 		spectraRegion: live.spectraRegion,
@@ -299,7 +301,7 @@ export async function saveProviderSettings(
 		const [row] = await tx.select().from(providerSettings).where(eq(providerSettings.id, 1));
 		if (!row) throw new Error('Provider settings are not initialized. Reload Settings.');
 		if (row.revision !== expectedRevision)
-			throw new Error('Provider settings changed. Reload before saving.');
+			throw new SaveError('stale', 'Provider settings changed. Reload before saving.');
 		const current = await rowToSettings(row);
 		const next = normalizeProviderSettings({
 			...current,
@@ -334,7 +336,8 @@ export async function saveProviderSettings(
 			})
 			.where(and(eq(providerSettings.id, 1), eq(providerSettings.revision, expectedRevision)))
 			.returning();
-		if (!updated.length) throw new Error('Provider settings changed. Reload before saving.');
+		if (!updated.length)
+			throw new SaveError('stale', 'Provider settings changed. Reload before saving.');
 		return next;
 	});
 }

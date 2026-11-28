@@ -157,8 +157,12 @@ test('server-owned live provider keeps keys private, shares one upstream, and ho
 		const failed = await result;
 		expect(failed.status()).toBe(400);
 		expect(await failed.text()).not.toContain(secret);
-		await expect(page.getByRole('alert')).toContainText('Could not save provider settings');
+		expect(await failed.text()).not.toContain('user:password');
+		await expect(page.getByRole('alert')).toContainText(
+			'GStack address: remove the user name and password.'
+		);
 		expect(await page.content()).not.toContain(secret);
+		expect(await page.content()).not.toContain('user:password');
 
 		// Failed forms must clear the submitted password; enter it again for the valid save.
 		await page
@@ -169,9 +173,7 @@ test('server-owned live provider keeps keys private, shares one upstream, and ho
 		await page
 			.getByRole('combobox', { name: 'Connect after saving', exact: true })
 			.selectOption('gstack');
-		await page
-			.getByLabel('Server address', { exact: true })
-			.fill(`http://127.0.0.1:${address.port}`);
+		await page.getByLabel('Server address', { exact: true }).fill(`127.0.0.1:${address.port}`);
 		result = page.waitForResponse(
 			(response) =>
 				response.request().method() === 'POST' && response.url().includes('/admin/settings')

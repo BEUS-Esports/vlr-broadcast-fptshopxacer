@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { loadPostGameConfig, normalizePostGameConfig } from '../config';
 import { createHenrikDevClient, decodeHenrikMatch, decodeHenrikCandidates } from './henrikdev';
+import { PostGameProviderError } from './http';
 import { createSpectraClient } from './spectra';
 import {
 	completedMatch,
@@ -9,6 +10,7 @@ import {
 	partialPlayer,
 	missingRoundEvent,
 	rateLimit,
+	deathmatch,
 	spectraPending,
 	reusedSpectraGroup,
 	surrenderedMatch
@@ -205,6 +207,21 @@ describe('strict v4 normalization', () => {
 	it('orders candidates newest first and caps results without selecting one', () => {
 		expect(decodeHenrikCandidates(recentMatches, 1).map((c) => c.ref)).toEqual(['event-match']);
 		expect(decodeHenrikCandidates({ status: 200, data: [] }, 5)).toEqual([]);
+	});
+	it('skips non-5v5 history entries instead of failing discovery', () => {
+		const body = { status: 200, data: [deathmatch.data, completedMatch.data] };
+		expect(decodeHenrikCandidates(body, 5).map((c) => c.externalMatchId)).toEqual([
+			completedMatch.data.metadata.match_id
+		]);
+	});
+	it('returns no candidates when every history entry is non-5v5', () => {
+		expect(decodeHenrikCandidates({ status: 200, data: [deathmatch.data] }, 5)).toEqual([]);
+	});
+	it('still fails the whole discovery for a provider error envelope', () => {
+		expect(() => decodeHenrikCandidates(rateLimit, 5)).toThrow(PostGameProviderError);
+		expect(() => decodeHenrikCandidates(rateLimit, 5)).toThrow(
+			expect.objectContaining({ code: 'rate-limit' })
+		);
 	});
 });
 describe('explicit Henrik requests', () => {
