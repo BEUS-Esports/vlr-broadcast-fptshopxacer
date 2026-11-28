@@ -357,6 +357,19 @@ it('lists why import is blocked next to Confirm Import', async () => {
 	await expect.element(page.getByRole('button', { name: 'Confirm Import' })).toBeDisabled();
 });
 
+it('renders a report-level reason that the server repeats only once', async () => {
+	const review = preview();
+	review.validation = [
+		'A provider team maps to players from both local teams.',
+		'A provider team maps to players from both local teams.'
+	];
+	await fetchReview(review);
+	const blockers = page.getByRole('list', { name: 'Why import is blocked' });
+	await expect
+		.element(blockers.getByText('A provider team maps to players from both local teams.'))
+		.toBeVisible();
+});
+
 it('words the saved Riot ID notice by whether the operator overrode it', async () => {
 	const review = preview();
 	review.players[0].mappingState = 'manual';

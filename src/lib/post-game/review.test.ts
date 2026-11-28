@@ -77,6 +77,26 @@ describe('importBlockers', () => {
 			"Choose what to keep for Alice's agent."
 		]);
 	});
+	it('lists each reason once when several rows or checks repeat it', () => {
+		const twin = {
+			...review().players[0],
+			providerIndex: 1,
+			providerIdentity: { externalPlayerId: 'e1', riotId: 'B#1', teamKey: 'Blue' }
+		};
+		const r = review({
+			validation: [
+				'A provider team maps to players from both local teams.',
+				'A provider team maps to players from both local teams.'
+			],
+			players: [review().players[0], twin]
+		});
+		// Two provider rows mapped to the same local player both ask the same question.
+		r.players[0].conflicts = twin.conflicts = { statistics: true, agent: false };
+		expect(importBlockers(r, state)).toEqual([
+			'A provider team maps to players from both local teams.',
+			"Choose what to keep for Alice's statistics."
+		]);
+	});
 	it('asks to tick the replacement box', () => {
 		expect(importBlockers(review({ replacement: true }), state)).toEqual([
 			'Tick the replacement box to replace the existing report.'

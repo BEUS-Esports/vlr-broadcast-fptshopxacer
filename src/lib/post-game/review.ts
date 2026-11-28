@@ -107,5 +107,6 @@ export function importBlockers(
 	}
 	if (review.replacement && !state.replacement)
 		blockers.push('Tick the replacement box to replace the existing report.');
-	return blockers;
+	// The list is keyed by message, and rows or per-team checks can repeat the same reason.
+	return [...new Set(blockers)];
 }
