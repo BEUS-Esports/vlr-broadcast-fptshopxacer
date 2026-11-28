@@ -12,7 +12,6 @@
 
 <script lang="ts">
 	import { onMount, getContext, setContext, untrack, type Snippet } from 'svelte';
-	import { refreshAll } from '$app/navigation';
 	import { page } from '$app/state';
 	import { createBroadcastClient, type BroadcastClientState } from '#lib/broadcast/client.ts';
 	import type { DraftRegistry } from '../management/DraftGuard.svelte';
@@ -24,7 +23,6 @@
 		cursor: null,
 		clock: null
 	});
-	let refreshError = $state('');
 	const live = $derived(
 		stream.snapshot &&
 			stream.snapshot.controlRevision >= data.snapshot.controlRevision &&
@@ -62,35 +60,7 @@
 	});
 	onMount(() => {
 		const client = broadcastClient ?? createBroadcastClient();
-		let revision = `${data.snapshot.controlRevision}:${data.snapshot.dataRevision}`;
-		let refreshing = false;
-		let queued = false;
-		async function refresh() {
-			queued = true;
-			if (refreshing) return;
-			refreshing = true;
-			try {
-				do {
-					queued = false;
-					await refreshAll();
-				} while (queued);
-				refreshError = '';
-			} catch {
-				refreshError =
-					'Could not refresh saved preparation and game options. Reload before editing.';
-			} finally {
-				refreshing = false;
-			}
-		}
-		const unsubscribe = client.subscribe((state) => {
-			stream = state;
-			if (!state.snapshot) return;
-			const next = `${state.snapshot.controlRevision}:${state.snapshot.dataRevision}`;
-			if (next !== revision) {
-				revision = next;
-				void refresh();
-			}
-		});
+		const unsubscribe = client.subscribe((state) => (stream = state));
 		if (!broadcastClient) client.connect();
 		return () => {
 			unsubscribe();
@@ -110,7 +80,6 @@
 		</header>
 	{/if}
 	<GraphicsGlobalSetup {data} {live} connection={stream.connection} />
-	{#if refreshError}<p role="alert">{refreshError}</p>{/if}
 	{#if changedContext && recordsDirty}
 		<section class="admin-editor" aria-label="Retained preparation draft">
 			<p role="alert">

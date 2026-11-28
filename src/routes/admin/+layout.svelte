@@ -24,6 +24,8 @@
 	import { toaster } from '#lib/toaster.ts';
 	import { onMount, setContext } from 'svelte';
 	import { createBroadcastClient } from '#lib/broadcast/client.ts';
+	import { refreshAll } from '$app/navigation';
+	import { followRevisions } from '#lib/components/admin/follow-revisions.ts';
 
 	let { children } = $props();
 	const graphicIcons: Record<GraphicId, typeof Monitor> = {
@@ -111,9 +113,17 @@
 	let broadcast = $state<ReturnType<typeof broadcastClient.getState> | null>(null);
 
 	let serverTime = $state<number | null>(null);
+	let sync = $state({ deferred: false, error: false });
+	let flush = $state<() => Promise<void>>(async () => {});
 
 	onMount(() => {
 		const unsubscribe = broadcastClient.subscribe((state) => (broadcast = state));
+		const follower = followRevisions(broadcastClient, {
+			refresh: refreshAll,
+			canRefresh: () => true,
+			onState: (state) => (sync = state)
+		});
+		flush = follower.flush;
 		broadcastClient.connect();
 		const update = () => {
 			serverTime = broadcastClient.getState().clock?.now() ?? null;
@@ -122,6 +132,7 @@
 		const timer = setInterval(update, 500);
 		return () => {
 			clearInterval(timer);
+			follower.stop();
 			unsubscribe();
 			broadcastClient.disconnect();
 		};
@@ -246,6 +257,16 @@
 			</Navigation.Content>
 		</Navigation>
 		<main id="main-content" class="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+			{#if sync.error}
+				<p role="alert" class="mb-4 preset-filled-error-500 px-4 py-2 text-sm font-semibold">
+					Could not refresh saved data. Reload before editing.
+				</p>
+			{:else if sync.deferred}
+				<p role="status" class="mb-4 preset-filled-warning-500 px-4 py-2 text-sm font-semibold">
+					Another operator saved changes. Save or close your edits to see them, or
+					<button type="button" class="underline" onclick={() => void flush()}>Load latest</button>
+				</p>
+			{/if}
 			{@render children()}
 		</main>
 	</div>

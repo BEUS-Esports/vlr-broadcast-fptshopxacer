@@ -58,14 +58,14 @@ it('invalidates prepared data in its original transaction and recovers a missed 
 });
 
 it.each([
-	['camera_settings', s.cameraSettings, { room: 'room-1' }],
-	['provider_settings', s.providerSettings, { gstackUrl: 'http://gstack.test/' }]
-] as const)('bumps the broadcast revision when %s is written', async (_name, table, values) => {
+	['camera_settings', s.cameraSettings],
+	['provider_settings', s.providerSettings]
+] as const)('bumps the broadcast revision when %s is written', async (_name, table) => {
 	await withManagementFixture(async ({ db }) => {
 		const { getBroadcastState } = await import('../services/broadcast');
 		await db.insert(table).values({ id: 1 }).onConflictDoNothing();
 		const before = (await getBroadcastState()).dataRevision;
-		await db.update(table).set(values).where(eq(table.id, 1));
+		await db.update(table).set({ revision: 2 }).where(eq(table.id, 1));
 		expect((await getBroadcastState()).dataRevision).toBe(before + 1);
 	});
 });
