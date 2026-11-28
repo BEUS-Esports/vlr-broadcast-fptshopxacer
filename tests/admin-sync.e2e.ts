@@ -1,5 +1,6 @@
 import { expect, type Browser } from '@playwright/test';
 import { test } from './fixtures';
+import { createMatch, prepareTournament, save } from './management-helpers';
 
 const baseURL = 'http://localhost:4173';
 
@@ -79,4 +80,36 @@ test('a clean page shows another operator saved player without a reload', async 
 	await expect(a).toHaveURL(/\/admin\/players\?edit=/);
 	await expect(b.getByRole('table')).toContainText('SyncNova');
 	expect(loads).toBe(0);
+});
+
+test('a dirty management draft is flagged when another operator saved the record', async ({
+	browser
+}) => {
+	const { a, b } = await operators(browser);
+	const tournament = await prepareTournament(a, 'Sync event', [1, 2, 3]);
+	const match = await createMatch(a, tournament, 'Sync match', 3);
+	await Promise.all([a.goto(match), b.goto(match)]);
+	const label = (page: typeof a) => page.getByRole('textbox', { name: 'Label', exact: true });
+	await label(b).fill('Typed by B');
+
+	await label(a).fill('Saved by A');
+	await save(a, 'Save match details');
+
+	await expect(
+		b
+			.getByRole('status')
+			.filter({ hasText: 'Changed by another operator since you started editing.' })
+	).toBeVisible();
+	await expect(label(b)).toHaveValue('Typed by B');
+});
+
+test('provider settings saved on one PC appear on a clean Settings page elsewhere', async ({
+	browser
+}) => {
+	const { a, b } = await operators(browser);
+	await Promise.all([a.goto('/admin/settings'), b.goto('/admin/settings')]);
+	const address = (page: typeof a) => page.getByLabel('Server address', { exact: true });
+	await address(a).fill('http://10.1.2.3:57780');
+	await a.getByRole('button', { name: 'Save settings', exact: true }).click();
+	await expect(address(b)).toHaveValue('http://10.1.2.3:57780/');
 });

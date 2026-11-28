@@ -23,6 +23,7 @@
 	import { graphicIds, graphicLabels, type GraphicId } from '#lib/broadcast/controls.ts';
 	import { toaster } from '#lib/toaster.ts';
 	import { onMount, setContext } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { createBroadcastClient } from '#lib/broadcast/client.ts';
 	import { afterNavigate, refreshAll } from '$app/navigation';
 	import { followRevisions } from '#lib/components/admin/follow-revisions.ts';
@@ -119,7 +120,7 @@
 	// Plain forms touched since their last submit; a refresh would overwrite what was typed.
 	// ManagementForm keeps its own draft and marks itself `data-managed-form`.
 	// shortcut: dirtiness is "touched since last submit", not a value diff; typing then undoing still defers.
-	const dirty = new Set<HTMLFormElement>();
+	const dirty = new SvelteSet<HTMLFormElement>();
 	const canRefresh = () => ![...dirty].some((form) => form.isConnected);
 	function touch(event: Event) {
 		const form = (event.target as HTMLInputElement).form;

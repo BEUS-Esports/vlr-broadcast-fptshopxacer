@@ -71,6 +71,41 @@ it('keeps the original revision when a refresh not caused by this page only move
 	});
 });
 
+it('flags a dirty draft whose saved record changed elsewhere and loads the latest on request', async () => {
+	const props = {
+		revision: 3,
+		entries: [{ id: 'a', name: 'Alpha' }],
+		scoreboard: [{ entryId: 'a', playerId: 'p1', slot: 1, agentId: 'jett', kills: null }],
+		players: [{ id: 'p1', displayName: 'First player' }],
+		agents: [{ id: 'jett', displayName: 'Jett', isActive: true }],
+		provenance: {
+			importSource: null,
+			externalMatchId: null,
+			importedAt: null,
+			lastManualEditAt: null,
+			manuallyChangedPlayerIds: []
+		},
+		resultType: null
+	};
+	const view = render(PostGameEditor, props);
+	const kills = page.getByRole('textbox', { name: 'First player Kills', exact: true });
+	const notice = page.getByRole('status').filter({ hasText: 'Changed by another operator' });
+	await kills.fill('12');
+	await expect.element(notice).not.toBeInTheDocument();
+	await view.rerender({
+		...props,
+		revision: 4,
+		scoreboard: [{ ...props.scoreboard[0], kills: 20 }]
+	});
+	await expect
+		.element(notice)
+		.toHaveTextContent('Changed by another operator since you started editing.');
+	await expect.element(kills).toHaveValue('12');
+	await page.getByRole('button', { name: 'Load latest', exact: true }).click();
+	await expect.element(kills).toHaveValue('20');
+	await expect.element(notice).not.toBeInTheDocument();
+});
+
 it('keeps an unsaved MVP candidate visible after their last eligible appearance is removed', async () => {
 	const props = {
 		revision: 2,
