@@ -49,7 +49,7 @@ For rehearsal, `/gfx/live/composite` combines all seven in one output with share
 
 - Give each stop's tournament a slug starting with `predator-roadshow-val-`, for example `predator-roadshow-val-dong-nai`, `-da-nang` or `-ha-noi`.
 - Pages stay transparent. Put the package background loop (`MAIN.mp4`) in OBS as its own layer below the full-screen graphics (Lineup, Map Veto, Player Stats, Post-Game, MVP). Do not put it behind In-Game or Agent Select.
-- **Map Winner** is on the Player Lineup page. Press **Map winner**, check the result line beside it (game, map, winner and score), then **Show Player Lineup**. Forfeits and walkovers show `13–0`. Choosing another game resets the mode to both lineups.
+- **Map Winner** is on the Player Lineup page. Press **Map winner**, check the result line beside it (game, map, winner and score), then **Show Player Lineup**. Forfeits and walkovers show `13–0`. Choosing another game resets the mode to both lineups. Game scores can be entered there, saved as a draft and finalized beside it.
 - Long names shrink so every name in a group shares one size. On the In-Game scorebar, team names wrap to two lines instead.
 - The data-source placeholder appears only on In-Game.
 

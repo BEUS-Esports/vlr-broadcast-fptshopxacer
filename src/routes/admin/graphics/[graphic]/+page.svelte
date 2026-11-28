@@ -38,7 +38,11 @@
 			<ProviderControls snapshot={workspace.live} {telemetry} />
 		{/if}
 		{#key data.graphic}
-			<GraphicControls graphic={data.graphic} live={workspace.live} />
+			<GraphicControls
+				graphic={data.graphic}
+				live={workspace.live}
+				management={workspace.management}
+			/>
 			{#if data.graphic === 'in-game'}
 				<InGameMatchControls live={workspace.live} clock={workspace.clock} />
 			{/if}

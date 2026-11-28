@@ -8,6 +8,8 @@ import { SaveError } from '#lib/server/services/save-error.ts';
 import { fail, type Actions } from '@sveltejs/kit';
 import { loadGameManagement } from './game-management';
 import { isInGameControlAction } from '#lib/broadcast/in-game-controls.ts';
+import { loadPostGameConfig } from '#lib/server/post-game/config.ts';
+import { postGameControls } from '#lib/server/post-game/controls.ts';
 import { configureLiveProvider, getLiveSettings } from '#lib/server/live/runtime.ts';
 
 export async function loadGraphicsControl() {
@@ -27,7 +29,11 @@ export async function loadGraphicsControl() {
 			.orderBy(asc(games.number))
 	]);
 	const management = snapshot.selection
-		? { ...(await loadGameManagement(snapshot.selection.gameId)), scopes: snapshot.scopes }
+		? await loadGameManagement(snapshot.selection.gameId).then(async (loaded) => ({
+				...loaded,
+				scopes: snapshot.scopes,
+				postGame: postGameControls(loaded, await loadPostGameConfig())
+			}))
 		: null;
 	const { config } = await getLiveSettings();
 	return {

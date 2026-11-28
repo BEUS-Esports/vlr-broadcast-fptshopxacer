@@ -133,6 +133,7 @@ export default async function setup() {
 			result.data.metadata.match_id = 'spectra-event-match';
 		if (scenario === 'manual-map' && 'players' in result.data && result.data.players.length) {
 			result.data.players[0].name = 'Renamed';
+			if (result.data.players[1]) result.data.players[1].name = 'Renamed Too';
 		}
 		const send = () => response.end(JSON.stringify(result));
 		if (scenario === 'delayed') setTimeout(send, 700);

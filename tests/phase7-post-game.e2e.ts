@@ -71,14 +71,21 @@ test('Henrik choice, mapping/diff, import, manual conflict and persistent scoped
 	await chooseHenrik(page);
 	await expect(page.getByRole('button', { name: 'Confirm Import', exact: true })).toBeDisabled();
 	await page.getByLabel('Map provider player 1', { exact: true }).selectOption('pg-0');
-	await page.getByRole('button', { name: 'Review updated mappings', exact: true }).click();
 	await expect(review.getByText('Renamed#EVENT · manual mapping', { exact: true })).toBeVisible();
+	// The second renamed player is still unresolved, so Confirm stays blocked until it is mapped too.
+	await expect(page.getByRole('button', { name: 'Confirm Import', exact: true })).toBeDisabled();
+	await page.getByLabel('Map provider player 2', { exact: true }).selectOption('pg-1');
+	await expect(
+		review.getByText('Renamed Too#EVENT · manual mapping', { exact: true })
+	).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Confirm Import', exact: true })).toBeEnabled();
+	await confirm(page);
+	await chooseHenrik(page);
 	// A manual save invalidates confirmation but leaves the prior report visible.
 	await page.getByRole('textbox', { name: 'Player 0 Kills', exact: true }).fill('8');
 	await save(page, 'Save post-game statistics');
 	await expect(
-		review.getByText('This review is stale. Fetch and review the report again before confirming.')
+		review.getByText('This review is out of date. Fetch the report again.')
 	).toBeVisible();
 	await expect(page.getByRole('button', { name: 'Confirm Import', exact: true })).toBeDisabled();
 	await scenario('rate-limit');
@@ -124,6 +131,10 @@ test('Spectra bounded pending/cancel and shared import persist without stale lat
 	await page.getByRole('combobox', { name: 'Game', exact: true }).selectOption('pg-spectra');
 	await save(page, 'Take game live');
 	await page.goto('/admin/graphics/post-game');
+	const source = page.getByRole('region', { name: 'HenrikDev source' });
+	await expect(
+		source.getByRole('button', { name: 'Fetch Recent Matches', exact: true })
+	).toBeVisible();
 	await save(page, 'Show Post-Game');
 	const output = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 	try {

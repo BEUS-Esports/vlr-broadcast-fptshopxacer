@@ -11,7 +11,7 @@ import {
 
 async function payload(page: Page, action: string) {
 	return JSON.parse(
-		await page.locator(`form[action="?/${action}"] input[name="payload"]`).inputValue()
+		await page.locator(`form[action$="?/${action}"] input[name="payload"]`).inputValue()
 	);
 }
 

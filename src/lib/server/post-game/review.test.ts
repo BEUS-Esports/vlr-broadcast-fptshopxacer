@@ -912,3 +912,50 @@ it('protects a known saved agent on same-report reimport when its statistics row
 		expect(again.players[0].conflicts.agent).toBe(true);
 	});
 });
+
+it('lets manual mappings override swapped saved Riot IDs', async () => {
+	await withManagementFixture(async (fixture) => {
+		await prepare(fixture);
+		for (const [id, riotId] of [
+			['a1', 'tmp#tag'],
+			['a2', 'a1#tag'],
+			['a1', 'a2#tag']
+		])
+			await fixture.db.update(s.players).set({ riotId }).where(eq(s.players.id, id));
+		const { createPostGameReview, revisePostGameReview } = await import('./review');
+		const review = await createPostGameReview({
+			gameId: 'g',
+			expectedGameRevision: 1,
+			report: report()
+		});
+		const mapped = await revisePostGameReview({
+			token: review.token,
+			gameId: 'g',
+			mappings: { 0: 'a1', 1: 'a2' }
+		});
+		expect(mapped.canConfirm).toBe(true);
+		expect(mapped.players[0].mappingState).toBe('manual');
+		expect(mapped.players[0].riotIdMatch?.playerId).toBe('a2');
+	});
+});
+
+it('blocks two provider rows mapped to one local player and explains it on both rows', async () => {
+	await withManagementFixture(async (fixture) => {
+		await prepare(fixture);
+		const { createPostGameReview, revisePostGameReview } = await import('./review');
+		const review = await createPostGameReview({
+			gameId: 'g',
+			expectedGameRevision: 1,
+			report: report()
+		});
+		const mapped = await revisePostGameReview({
+			token: review.token,
+			gameId: 'g',
+			mappings: { 0: 'a1', 1: 'a1' }
+		});
+		const message = 'Mapped to the same local player as another provider row.';
+		expect(mapped.canConfirm).toBe(false);
+		expect(mapped.players[0].problems).toContain(message);
+		expect(mapped.players[1].problems).toContain(message);
+	});
+});

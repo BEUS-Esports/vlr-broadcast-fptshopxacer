@@ -13,10 +13,11 @@
 	import { refreshAll } from '$app/navigation';
 	import { onDestroy } from 'svelte';
 	import type { PostGameCandidate } from '#lib/post-game/types.ts';
-	import type {
-		PostGameReview,
-		PostGameMappings,
-		PostGameResolutions
+	import {
+		importBlockers,
+		type PostGameReview,
+		type PostGameMappings,
+		type PostGameResolutions
 	} from '#lib/post-game/review.ts';
 	let {
 		controls,
@@ -36,14 +37,16 @@
 	let mappings = $state<PostGameMappings>({});
 	let resolutions = $state<PostGameResolutions>({});
 	let replacement = $state(false);
-	let mappingDirty = $state(false);
 	let invalid = $state(false);
 	const stale = $derived(
 		invalid || (!!review && (review.gameRevision !== revision || review.gameId !== controls.gameId))
 	);
 	let pending = $state('');
+	const revising = $derived(pending === 'revise');
 	const writing = $derived(pending === 'import' || pending === 'discard');
 	let message = $state('');
+	// Where the message is shown: beside the control that caused it.
+	let origin = $state<'henrik' | 'spectra' | 'action'>('action');
 	let failed = $state(false);
 	let generation = 0;
 	let controller: AbortController | undefined;
@@ -57,19 +60,12 @@
 		['plants', 'Plants'],
 		['defuses', 'Defuses']
 	] as const;
-	const canImport = $derived(
-		!!review &&
-			!stale &&
-			!mappingDirty &&
-			!review.validation.length &&
-			review.players.every(
-				(row) =>
-					row.playerId &&
-					(!row.conflicts.statistics || resolutions[row.playerId]?.statistics) &&
-					(!row.conflicts.agent || resolutions[row.playerId]?.agent)
-			) &&
-			(!review.replacement || replacement)
+	const blockers = $derived(
+		review
+			? importBlockers(review, { stale: stale && !revising, revising, resolutions, replacement })
+			: []
 	);
+	const canImport = $derived(!!review && !blockers.length);
 	const teamName = (id: string | null) =>
 		entries.find((entry) => entry.id === id)?.name ?? 'Unresolved';
 	$effect(() => {
@@ -102,6 +98,12 @@
 		controller = mutation ? undefined : new AbortController();
 		pending = operation;
 		message = '';
+		origin =
+			operation === 'spectra'
+				? 'spectra'
+				: operation === 'discover' || operation === 'henrik'
+					? 'henrik'
+					: 'action';
 		failed = false;
 		if (['discover', 'henrik', 'spectra', 'revise'].includes(operation)) {
 			invalid = true;
@@ -150,7 +152,6 @@
 			if (data.review) {
 				review = data.review;
 				mappings = { ...review.mappings };
-				mappingDirty = false;
 				invalid = false;
 			}
 			if (data.imported || data.discarded) {
@@ -243,6 +244,7 @@
 					>
 				</article>
 			{/each}
+			{#if message && origin === 'henrik'}<p role={failed ? 'alert' : 'status'}>{message}</p>{/if}
 		</section>
 		<section
 			class="space-y-3 rounded-container border border-surface-300-700 p-4"
@@ -275,6 +277,7 @@
 			{#if pending === 'spectra'}<p role="status">
 					Checking Spectra report; server polling is bounded. Manual statistics remain available.
 				</p>{/if}
+			{#if message && origin === 'spectra'}<p role={failed ? 'alert' : 'status'}>{message}</p>{/if}
 		</section>
 	</div>
 	{#if controls.discardablePlayers?.length}
@@ -321,7 +324,9 @@
 					message = 'Request stopped. Fetch again when ready.';
 				}}>Stop / Cancel</button
 			>{/if}{/if}
-	{#if message}<p role={failed ? 'alert' : 'status'}>{message}</p>{/if}
+	{#if message && origin === 'action' && !review}<p role={failed ? 'alert' : 'status'}>
+			{message}
+		</p>{/if}
 	{#if review}
 		<section
 			class="space-y-4 rounded-container border border-surface-300-700 p-4"
@@ -345,10 +350,6 @@
 					.map((team) => `${team.teamKey} → ${teamName(team.entryId)}`)
 					.join(' · ')}
 			</p>
-			{#if stale}<p role="alert">
-					This review is stale. Fetch and review the report again before confirming.
-				</p>{/if}
-			{#each review.validation as problem (problem)}<p role="alert">{problem}</p>{/each}
 			{#each review.players as row (row.providerIndex)}
 				<section
 					class="space-y-2 border-t border-surface-300-700 pt-3"
@@ -364,11 +365,17 @@
 							aria-label={`Map provider player ${row.providerIndex + 1}`}
 							bind:value={mappings[String(row.providerIndex)]}
 							disabled={disabled || stale || !!pending}
-							onchange={() => {
-								mappingDirty = true;
-								resolutions = {};
-								replacement = false;
-							}}
+							onchange={(event) =>
+								void command('revise', {
+									token: review!.token,
+									// bind:value writes '' for every unresolved row, and the server rejects empty ids.
+									mappings: Object.fromEntries(
+										Object.entries({
+											...mappings,
+											[String(row.providerIndex)]: event.currentTarget.value
+										}).filter(([, id]) => id)
+									)
+								})}
 							><option value="">Unresolved — choose a lineup player</option
 							>{#each review.localPlayers as player (player.playerId)}<option
 									value={player.playerId}
@@ -377,6 +384,12 @@
 								>{/each}</select
 						></label
 					>
+					{#each row.problems as problem (problem)}<p role="alert">{problem}</p>{/each}
+					{#if row.riotIdMatch}<p>
+							Saved Riot ID belongs to {row.riotIdMatch.displayName}{row.mappingState === 'manual'
+								? '; your choice overrides it.'
+								: '.'}
+						</p>{/if}
 					<p>
 						Agent: {row.current.agentName ?? 'Unknown'} → {row.proposed.agentName ?? 'Unavailable'}
 					</p>
@@ -408,7 +421,7 @@
 									><span>{row.localIdentity?.displayName} {scope} conflict</span><select
 										class="select"
 										aria-label={`${row.localIdentity?.displayName} ${scope} conflict`}
-										disabled={disabled || stale || mappingDirty || !!pending}
+										disabled={disabled || stale || !!pending}
 										value={resolutions[row.playerId]?.[scope as 'statistics' | 'agent'] ?? ''}
 										onchange={(event) => {
 											resolutions = {
@@ -429,25 +442,20 @@
 					{/if}
 				</section>
 			{/each}
-			{#if mappingDirty}<button
-					type="button"
-					class="btn preset-tonal-primary"
-					disabled={disabled || stale || !!pending}
-					onclick={() => command('revise', { token: review!.token, mappings })}
-					>Review updated mappings</button
-				>
-				<p>Review the revised preview before importing.</p>{/if}
 			{#if review.replacement}<label class="label flex gap-2"
 					><input
 						type="checkbox"
 						class="checkbox"
 						bind:checked={replacement}
-						disabled={disabled || stale || mappingDirty || !!pending}
+						disabled={disabled || stale || !!pending}
 					/><span
 						>Replace existing {review.provenance.importSource} report {review.provenance
 							.externalMatchId} with {review.provider} report {review.externalMatchId}.</span
 					></label
 				>{/if}
+			{#if blockers.length}<ul aria-label="Why import is blocked" class="list-inside list-disc">
+					{#each blockers as blocker (blocker)}<li>{blocker}</li>{/each}
+				</ul>{/if}
 			<button
 				type="button"
 				class="btn preset-filled-primary-500"
@@ -465,6 +473,7 @@
 						});
 				}}>Confirm Import</button
 			>
+			{#if message && origin === 'action'}<p role={failed ? 'alert' : 'status'}>{message}</p>{/if}
 		</section>
 	{/if}
 </div>

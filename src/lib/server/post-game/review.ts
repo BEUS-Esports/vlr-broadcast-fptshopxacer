@@ -213,35 +213,30 @@ export function buildPostGameReview(
 		context.meta.externalMatchId === report.externalMatchId;
 	const replacement =
 		!!(context.meta?.importSource || context.meta?.externalMatchId) && !sameReport;
-	const selected = new Set<string>();
 	const approvedMappings: PostGameMappings = {};
+	const manualClaims = new Set(Object.values(mappings));
 	const rows: PostGameReviewPlayer[] = report.players.map((provider, providerIndex) => {
 		const exact = providerIds[providerIndex]
 			? localPlayers.filter((row) => riotIdentity(row.riotId) === providerIds[providerIndex])
 			: [];
 		const manualId = mappings[String(providerIndex)];
+		// A manual mapping beats saved Riot ID evidence; an exact match only counts when no row claims it manually.
 		const local = manualId
 			? localPlayers.find((row) => row.playerId === manualId)
-			: exact.length === 1
+			: exact.length === 1 && !manualClaims.has(exact[0].playerId)
 				? exact[0]
 				: undefined;
+		const problems: string[] = [];
 		let mappingState: PostGameReviewPlayer['mappingState'] = manualId
 			? 'manual'
 			: local
 				? 'exact'
 				: 'unresolved';
-		if (
-			(manualId && (!local || (exact.length === 1 && exact[0].playerId !== manualId))) ||
-			exact.length > 1 ||
-			(local && selected.has(local.playerId))
-		) {
+		if ((manualId && !local) || exact.length > 1) {
 			mappingState = 'conflicting';
-			validation.push(`Provider player ${providerIndex + 1} has a contradictory mapping.`);
+			problems.push('Has a contradictory mapping.');
 		}
-		if (local) {
-			selected.add(local.playerId);
-			approvedMappings[String(providerIndex)] = local.playerId;
-		}
+		if (local) approvedMappings[String(providerIndex)] = local.playerId;
 		const lineup = context.lineup.find((row) => row.playerId === local?.playerId);
 		const saved = context.statistics.find((row) => row.playerId === local?.playerId);
 		const currentAgent = context.agents.find((row) => row.id === lineup?.agentId);
@@ -303,6 +298,11 @@ export function buildPostGameReview(
 				teamKey: provider.teamKey
 			},
 			mappingState,
+			problems,
+			riotIdMatch:
+				exact.length === 1 && exact[0].playerId !== local?.playerId
+					? { playerId: exact[0].playerId, displayName: exact[0].displayName }
+					: null,
 			playerId: local?.playerId ?? null,
 			entryId: local?.entryId ?? null,
 			localIdentity: local ? { displayName: local.displayName, riotId: local.riotId } : null,
@@ -337,6 +337,15 @@ export function buildPostGameReview(
 			}
 		};
 	});
+	for (const row of rows) {
+		if (row.playerId && rows.some((other) => other !== row && other.playerId === row.playerId)) {
+			row.mappingState = 'conflicting';
+			row.problems.push('Mapped to the same local player as another provider row.');
+		}
+	}
+	for (const row of rows)
+		for (const problem of row.problems)
+			validation.push(`Provider player ${row.providerIndex + 1}: ${problem}`);
 	const teamMappings = report.teams.map((team) => {
 		const providerRows = rows.filter((row) => row.providerIdentity.teamKey === team.key);
 		const mappedEntries = [

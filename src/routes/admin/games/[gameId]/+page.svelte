@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import { Tabs } from '@skeletonlabs/skeleton-svelte';
+	import GameResultEditor from '#lib/components/admin/management/GameResultEditor.svelte';
 	import AgentSelectEditor from '#lib/components/admin/management/AgentSelectEditor.svelte';
 	import LineupEditor from '#lib/components/admin/management/LineupEditor.svelte';
 	import ManagementForm from '#lib/components/admin/management/ManagementForm.svelte';
@@ -26,18 +27,7 @@
 	const exceptional = $derived(
 		data.match.resultType !== null && data.match.resultType !== 'normal'
 	);
-	const exceptionalGame = $derived(
-		data.game.resultType !== null && data.game.resultType !== 'normal'
-	);
 	const blocked = $derived(!!data.tournament.archivedAt || exceptional);
-	function confirmResult(event: MouseEvent) {
-		if (
-			!window.confirm(
-				`Record this final result? Current series: ${data.series.winsA}–${data.series.winsB}. The series will be recalculated.`
-			)
-		)
-			event.preventDefault();
-	}
 </script>
 
 <svelte:head><title>{data.game.name} | {data.match.label}</title></svelte:head>
@@ -170,53 +160,14 @@
 				</section>
 				<section class="admin-editor" aria-label="Game result">
 					<h2 class="h3">Round scores</h2>
-					<ManagementForm
-						action="?/finalize"
-						initial={{
-							...revisions,
-							scoreA: data.game.scoreA === null ? '' : String(data.game.scoreA),
-							scoreB: data.game.scoreB === null ? '' : String(data.game.scoreB)
-						}}
-					>
-						{#snippet children(draft, pending)}
-							<fieldset disabled={blocked || exceptionalGame} class="grid gap-4 md:grid-cols-2">
-								<label class="block"
-									>{teamA.name} score (Team A)<input
-										class="mt-1 input w-full"
-										inputmode="numeric"
-										pattern="[0-9]*"
-										bind:value={draft.scoreA}
-									/></label
-								>
-								<label class="block"
-									>{teamB.name} score (Team B)<input
-										class="mt-1 input w-full"
-										inputmode="numeric"
-										pattern="[0-9]*"
-										bind:value={draft.scoreB}
-									/></label
-								>
-							</fieldset>
-							<p class="text-sm text-surface-600-400">
-								Both blank means unknown. Draft scores do not count towards the series.
-							</p>
-							<div class="flex flex-wrap gap-3">
-								{#if !data.game.resultType}<button
-										type="submit"
-										formaction="?/saveDraft"
-										class="btn preset-tonal-primary"
-										disabled={pending || blocked}>Save draft scores</button
-									>{/if}
-								<button
-									type="submit"
-									class="btn preset-filled-primary-500"
-									disabled={pending || blocked || exceptionalGame}
-									onclick={confirmResult}
-									>{data.game.resultType ? 'Correct result' : 'Finalize result'}</button
-								>
-							</div>
-						{/snippet}
-					</ManagementForm>
+					<GameResultEditor
+						game={data.game}
+						match={data.match}
+						{teamA}
+						{teamB}
+						series={data.series}
+						archived={!!data.tournament.archivedAt}
+					/>
 					{#if data.game.resultType}
 						<ManagementForm
 							action="?/reopen"

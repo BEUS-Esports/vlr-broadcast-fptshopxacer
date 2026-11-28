@@ -266,6 +266,19 @@ test('inline saved editing updates preview while shared program captures hold an
 			.getByRole('link', { name: 'Player Stats', exact: true })
 			.click();
 		await expect(page).toHaveURL('/admin/graphics/player-stats');
+		await page
+			.getByRole('navigation', { name: 'Management' })
+			.getByRole('link', { name: 'Player Lineup', exact: true })
+			.click();
+		const mapWinner = page.getByRole('button', { name: 'Map winner', exact: true });
+		await expect(mapWinner).toBeDisabled();
+		await page.getByLabel('Alpha score', { exact: true }).fill('13');
+		await page.getByLabel('Bravo score', { exact: true }).fill('9');
+		// Normal results need a map, and only Game 1 got one from the veto.
+		await db.execute({ sql: "UPDATE games SET map_id = 'map-1' WHERE id = ?", args: [nextGameId] });
+		page.once('dialog', (dialog) => dialog.accept());
+		await save(page, 'Finalize result');
+		await expect(mapWinner).toBeEnabled();
 		await save(page, 'Clear live selection');
 	} finally {
 		db.close();

@@ -12,6 +12,8 @@ Only query participants whose data use is authorized under HenrikDev's current c
 2. Choose a saved lineup Riot ID, fetch recent matches and select the intended candidate.
 3. The exact match detail opens the shared mapping and change review. Missing or renamed Riot IDs need explicit saved-player mappings.
 
+The same import is available on the Graphics Post-Game page. An operator's manual mapping overrides a wrong saved Riot ID, and the review names the player that Riot ID belongs to.
+
 ## Spectra
 
 Spectra imports use its separate hosted statistics service. Running the outgoing live server alone doesn't provide it.

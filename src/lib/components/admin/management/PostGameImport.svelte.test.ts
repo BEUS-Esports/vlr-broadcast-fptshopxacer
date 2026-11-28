@@ -65,6 +65,8 @@ function preview(): PostGameReview {
 			providerIndex: i,
 			providerIdentity: { externalPlayerId: `e${i}`, riotId: `Player ${i}#EVENT`, teamKey: 'Blue' },
 			mappingState: 'exact',
+			problems: [],
+			riotIdMatch: null,
 			playerId: `p${i}`,
 			entryId: 'a',
 			localIdentity: { displayName: `Player ${i}`, riotId: `Player ${i}#EVENT` },
@@ -270,25 +272,27 @@ it('keeps source order, candidates, ten-player diff and scoped conflicts; saved 
 	await view.rerender({ ...props, revision: 2 });
 	await expect.element(page.getByRole('button', { name: 'Confirm Import' })).toBeDisabled();
 	await expect
-		.element(
-			page.getByText('This review is stale. Fetch and review the report again before confirming.')
-		)
+		.element(page.getByText('This review is out of date. Fetch the report again.'))
 		.toBeVisible();
 	await expect
 		.element(page.getByRole('heading', { name: 'Review HenrikDev · match' }))
 		.toBeVisible();
 });
 
-it('requires a revised preview after manual mapping and ignores a late fetch from an older revision', async () => {
+it('revises automatically after a manual mapping and ignores a late fetch from an older revision', async () => {
 	const review = preview();
 	review.players[0].playerId = null;
 	review.players[0].mappingState = 'unresolved';
 	review.validation = ['Choose a local player.'];
 	let release: ((value: Response) => void) | undefined;
+	const operations: string[] = [];
+	const posted: Array<{ token: string; mappings: Record<string, string> }> = [];
 	vi.stubGlobal(
 		'fetch',
 		vi.fn(async (_url: string, init: RequestInit) => {
 			const input = JSON.parse((init.body as FormData).get('payload') as string);
+			operations.push(input.operation);
+			if (input.operation === 'revise') posted.push(input);
 			if (input.operation === 'discover')
 				return new Promise<Response>((resolve) => {
 					release = resolve;
@@ -305,9 +309,11 @@ it('requires a revised preview after manual mapping and ignores a late fetch fro
 	const view = render(PostGameImport, props);
 	await page.getByRole('button', { name: 'Fetch Report', exact: true }).click();
 	await page.getByLabelText('Map provider player 1', { exact: true }).selectOptions('p0');
-	await expect.element(page.getByRole('button', { name: 'Confirm Import' })).toBeDisabled();
-	await page.getByRole('button', { name: 'Review updated mappings' }).click();
 	await expect.element(page.getByRole('button', { name: 'Confirm Import' })).toBeEnabled();
+	expect(operations).toContain('revise');
+	expect(posted).toMatchObject([{ token: 'token', mappings: { '0': 'p0' } }]);
+	expect(Object.values(posted[0].mappings)).not.toContain('');
+	expect(page.getByRole('button', { name: 'Review updated mappings' }).elements()).toHaveLength(0);
 	await page.getByLabelText('Anchor player').selectOptions('p0');
 	await page.getByRole('button', { name: 'Fetch Recent Matches', exact: true }).click();
 	await view.rerender({ ...props, revision: 2 });
@@ -324,4 +330,100 @@ it('requires a revised preview after manual mapping and ignores a late fetch fro
 	await expect
 		.element(page.getByRole('heading', { name: 'Review HenrikDev · match' }))
 		.toBeVisible();
+});
+
+const fetchReview = (review: PostGameReview) => {
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async () => response({ review }))
+	);
+	render(PostGameImport, props);
+	return page.getByRole('button', { name: 'Fetch Report', exact: true }).click();
+};
+
+it('lists why import is blocked next to Confirm Import', async () => {
+	const review = preview();
+	review.players[0].playerId = null;
+	review.players[0].mappingState = 'unresolved';
+	review.players[0].problems = ['Needs a lineup player.'];
+	await fetchReview(review);
+	const blockers = page.getByRole('list', { name: 'Why import is blocked' });
+	await expect
+		.element(
+			blockers.getByText('Provider player 1 (Player 0#EVENT) is not mapped to a lineup player.')
+		)
+		.toBeVisible();
+	await expect.element(page.getByText('Needs a lineup player.')).toBeVisible();
+	await expect.element(page.getByRole('button', { name: 'Confirm Import' })).toBeDisabled();
+});
+
+it('renders a report-level reason that the server repeats only once', async () => {
+	const review = preview();
+	review.validation = [
+		'A provider team maps to players from both local teams.',
+		'A provider team maps to players from both local teams.'
+	];
+	await fetchReview(review);
+	const blockers = page.getByRole('list', { name: 'Why import is blocked' });
+	await expect
+		.element(blockers.getByText('A provider team maps to players from both local teams.'))
+		.toBeVisible();
+});
+
+it('words the saved Riot ID notice by whether the operator overrode it', async () => {
+	const review = preview();
+	review.players[0].mappingState = 'manual';
+	review.players[0].riotIdMatch = { playerId: 'p3', displayName: 'Player 3' };
+	review.players[1].playerId = null;
+	review.players[1].mappingState = 'unresolved';
+	review.players[1].riotIdMatch = { playerId: 'p3', displayName: 'Player 3' };
+	await fetchReview(review);
+	await expect
+		.element(page.getByText('Saved Riot ID belongs to Player 3; your choice overrides it.'))
+		.toBeVisible();
+	await expect.element(page.getByText('Saved Riot ID belongs to Player 3.')).toBeVisible();
+});
+
+it('shows a discover failure inside the HenrikDev section only', async () => {
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(
+			async () =>
+				new Response(
+					JSON.stringify({ type: 'failure', status: 429, data: { error: 'Rate limited.' } })
+				)
+		)
+	);
+	render(PostGameImport, props);
+	await page.getByLabelText('Anchor player').selectOptions('p0');
+	await page.getByRole('button', { name: 'Fetch Recent Matches', exact: true }).click();
+	await expect
+		.element(page.getByRole('region', { name: 'HenrikDev source' }).getByText('Rate limited.'))
+		.toBeVisible();
+	await expect
+		.element(page.getByRole('region', { name: 'ValoSpectra source' }).getByText('Rate limited.'))
+		.not.toBeInTheDocument();
+});
+
+it('never posts empty mappings for the other unresolved rows when revising', async () => {
+	const review = preview();
+	for (const row of review.players.slice(0, 2)) {
+		row.playerId = null;
+		row.mappingState = 'unresolved';
+	}
+	const revises: Array<{ token: string; mappings: Record<string, string> }> = [];
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (_url: string, init: RequestInit) => {
+			const input = JSON.parse((init.body as FormData).get('payload') as string);
+			if (input.operation === 'revise') revises.push(input);
+			return response({ review });
+		})
+	);
+	render(PostGameImport, props);
+	await page.getByRole('button', { name: 'Fetch Report', exact: true }).click();
+	await page.getByLabelText('Map provider player 2', { exact: true }).selectOptions('p1');
+	await expect.poll(() => revises.length).toBe(1);
+	expect(revises[0].token).toBe('token');
+	expect(revises[0].mappings).toEqual({ '1': 'p1' });
 });

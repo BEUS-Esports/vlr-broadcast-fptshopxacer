@@ -20,6 +20,7 @@ it('warns on the composite when saved data is newer than its capture', () => {
 	const live = onComposite(null);
 	const view = render(GraphicControls, {
 		graphic: 'post-game',
+		management: null,
 		live: onComposite({ ...live, dataRevision: 1 })
 	});
 	expect(view.container.textContent).toContain(
@@ -28,7 +29,11 @@ it('warns on the composite when saved data is newer than its capture', () => {
 });
 
 it('says composite content is unavailable when it has no capture', () => {
-	const view = render(GraphicControls, { graphic: 'post-game', live: onComposite(null) });
+	const view = render(GraphicControls, {
+		graphic: 'post-game',
+		management: null,
+		live: onComposite(null)
+	});
 	expect(view.container.textContent).toContain('Published content is unavailable. Use Update Live');
 });
 
@@ -36,6 +41,7 @@ it('shows neither composite notice while the capture is current', () => {
 	const live = onComposite(null);
 	const view = render(GraphicControls, {
 		graphic: 'post-game',
+		management: null,
 		live: onComposite({ ...live, dataRevision: 2 })
 	});
 	expect(view.container.textContent).not.toContain('Update Live to publish');
