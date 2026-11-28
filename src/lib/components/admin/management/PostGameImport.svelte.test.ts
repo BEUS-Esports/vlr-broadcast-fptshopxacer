@@ -65,6 +65,8 @@ function preview(): PostGameReview {
 			providerIndex: i,
 			providerIdentity: { externalPlayerId: `e${i}`, riotId: `Player ${i}#EVENT`, teamKey: 'Blue' },
 			mappingState: 'exact',
+			problems: [],
+			riotIdMatch: null,
 			playerId: `p${i}`,
 			entryId: 'a',
 			localIdentity: { displayName: `Player ${i}`, riotId: `Player ${i}#EVENT` },

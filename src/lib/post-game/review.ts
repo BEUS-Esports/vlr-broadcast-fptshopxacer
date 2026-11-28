@@ -24,6 +24,8 @@ export type PostGameReviewPlayer = {
 		teamKey: string | null;
 	};
 	mappingState: 'exact' | 'manual' | 'unresolved' | 'conflicting';
+	problems: string[];
+	riotIdMatch: { playerId: string; displayName: string } | null;
 	playerId: string | null;
 	entryId: string | null;
 	localIdentity: { displayName: string; riotId: string | null } | null;
