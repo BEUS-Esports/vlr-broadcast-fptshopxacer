@@ -10,6 +10,7 @@ function review(overrides: Partial<PostGameReview> = {}): PostGameReview {
 			{
 				providerIndex: 0,
 				providerIdentity: { externalPlayerId: 'e0', riotId: 'A#1', teamKey: 'Blue' },
+				mappingState: 'exact',
 				playerId: 'p0',
 				localIdentity: { displayName: 'Alice', riotId: 'A#1' },
 				problems: [],
@@ -34,7 +35,7 @@ describe('importBlockers', () => {
 			'Updating the preview with your mapping changes…'
 		]);
 	});
-	it('passes through validation entries, except those a player row already shows', () => {
+	it('lists validation entries once, even when a player row also owns one', () => {
 		const r = review({
 			validation: [
 				'The provider teams are not distinct.',
@@ -42,7 +43,17 @@ describe('importBlockers', () => {
 			]
 		});
 		r.players[0].problems = ['Has a contradictory mapping.'];
-		expect(importBlockers(r, state)).toEqual(['The provider teams are not distinct.']);
+		expect(importBlockers(r, state)).toEqual([
+			'The provider teams are not distinct.',
+			'Provider player 1: Has a contradictory mapping.'
+		]);
+	});
+	it('blocks a mapped row that has its own problem, even though the row shows it', () => {
+		const problem = 'Mapped to the same local player as another provider row.';
+		const r = review({ validation: [`Provider player 1: ${problem}`] });
+		r.players[0].mappingState = 'conflicting';
+		r.players[0].problems = [problem];
+		expect(importBlockers(r, state)).toEqual([`Provider player 1: ${problem}`]);
 	});
 	it('names an unresolved row, with or without a Riot ID', () => {
 		const r = review();

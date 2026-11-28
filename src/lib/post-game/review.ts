@@ -98,6 +98,9 @@ export function importBlockers(
 			);
 			continue;
 		}
+		// The server rejects any row that is not exact or manual, so a row's own problems still block.
+		for (const problem of row.problems)
+			blockers.push(`Provider player ${row.providerIndex + 1}: ${problem}`);
 		for (const scope of ['statistics', 'agent'] as const)
 			if (row.conflicts[scope] && !state.resolutions[row.playerId]?.[scope])
 				blockers.push(`Choose what to keep for ${row.localIdentity?.displayName}'s ${scope}.`);
