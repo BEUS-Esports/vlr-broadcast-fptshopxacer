@@ -6,10 +6,14 @@ import { preparedSnapshot } from '#lib/broadcast/templates/test-snapshot.ts';
 import MapWinnerControl from './MapWinnerControl.svelte';
 import type { GraphicsControlData } from './GraphicsWorkspace.svelte';
 
-const management = (archived = false) =>
+const management = (
+	archived = false,
+	gameResult: string | null = null,
+	matchResult: string | null = null
+) =>
 	({
-		game: { id: 'g1', number: 1, revision: 3, scoreA: null, scoreB: null, resultType: null },
-		match: { revision: 2, resultType: null, teamAEntryId: 'a', teamBEntryId: 'b' },
+		game: { id: 'g1', number: 1, revision: 3, scoreA: null, scoreB: null, resultType: gameResult },
+		match: { revision: 2, resultType: matchResult, teamAEntryId: 'a', teamBEntryId: 'b' },
 		entries: [
 			{ id: 'a', name: 'Alpha' },
 			{ id: 'b', name: 'Bravo' }
@@ -167,4 +171,29 @@ it('disables score entry for an archived tournament', async () => {
 	await expect.element(page.getByRole('textbox', { name: 'Bravo score' })).toBeDisabled();
 	await expect.element(page.getByRole('button', { name: 'Save draft scores' })).toBeDisabled();
 	await expect.element(page.getByRole('button', { name: 'Finalize result' })).toBeDisabled();
+});
+
+it('disables Finalize when the match has an exceptional outcome', async () => {
+	render(MapWinnerControl, {
+		live: withGame({ winnerEntryId: null }),
+		management: management(false, null, 'forfeit')
+	});
+	await expect.element(page.getByRole('textbox', { name: 'Alpha score' })).toBeDisabled();
+	await expect.element(page.getByRole('button', { name: 'Finalize result' })).toBeDisabled();
+});
+
+it('locks scores and offers Correct result for an exceptional game', async () => {
+	render(MapWinnerControl, {
+		live: withGame({ winnerEntryId: null }),
+		management: management(false, 'cancelled')
+	});
+	await expect.element(page.getByRole('textbox', { name: 'Alpha score' })).toBeDisabled();
+	await expect.element(page.getByRole('textbox', { name: 'Bravo score' })).toBeDisabled();
+	await expect.element(page.getByRole('button', { name: 'Correct result' })).toBeDisabled();
+	await expect
+		.element(page.getByRole('button', { name: 'Finalize result' }))
+		.not.toBeInTheDocument();
+	await expect
+		.element(page.getByRole('button', { name: 'Save draft scores' }))
+		.not.toBeInTheDocument();
 });
