@@ -425,7 +425,8 @@ function players(input: unknown): Array<{ slot: number; raw: Record<string, unkn
 	if (!record(input)) return null;
 	const result: Array<{ slot: number; raw: Record<string, unknown> }> = [];
 	for (const [key, raw] of Object.entries(input)) {
-		const match = /^(?:Player)?([1-5])$/.exec(key);
+		// /livenow keys players as TeamLeftPlayer1; the delta stream and our fixtures use Player1.
+		const match = /^(?:Team(?:Left|Right))?(?:Player)?([1-5])$/.exec(key);
 		if (!match || !record(raw)) return null;
 		result.push({ slot: Number(match[1]), raw });
 	}
