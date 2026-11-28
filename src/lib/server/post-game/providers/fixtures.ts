@@ -70,6 +70,20 @@ export const missingRoundEvent = {
 	status: 200,
 	data: { ...completedMatch.data, rounds: [{ id: 0, plant: null }, completedMatch.data.rounds[1]] }
 };
+// Deathmatch in the v4 shape: free-for-all, so no teams.
+export const deathmatch = {
+	status: 200,
+	data: {
+		...completedMatch.data,
+		metadata: { ...completedMatch.data.metadata, match_id: 'deathmatch-match' },
+		teams: [],
+		players: Array.from({ length: 14 }, (_, i) => ({
+			...completedMatch.data.players[0],
+			puuid: `dm${i}`,
+			team_id: `dm${i}`
+		}))
+	}
+};
 export const rateLimit = { status: 429, errors: [{ message: 'secret-upstream-message' }] };
 export const spectraPending = { status: 200, data: { players: [] } };
 export const reusedSpectraGroup = {

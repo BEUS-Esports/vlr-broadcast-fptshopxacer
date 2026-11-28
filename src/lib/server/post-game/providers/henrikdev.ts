@@ -10,7 +10,15 @@ export function decodeHenrikCandidates(value: unknown, limit: number): PostGameC
 	if (!Array.isArray(body.data) || body.data.length > 100)
 		throw new PostGameProviderError('malformed');
 	return body.data
-		.map((data) => decodeHenrikMatch({ status: 200, data }))
+		.flatMap((data) => {
+			try {
+				return [decodeHenrikMatch({ status: 200, data })];
+			} catch (error) {
+				// Non-5v5 modes (Deathmatch etc.) don't fit the strict decoder; drop only those entries.
+				if (error instanceof PostGameProviderError) return [];
+				throw error;
+			}
+		})
 		.sort((a, b) => (b.startedAt ?? '').localeCompare(a.startedAt ?? ''))
 		.slice(0, limit)
 		.map((report) => ({
