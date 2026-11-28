@@ -18,6 +18,7 @@ import { setGameMvp } from '#lib/server/services/mvp.ts';
 import { loadGameManagement } from '#lib/server/services/game-management.ts';
 import type { Actions, PageServerLoad } from './$types';
 import { loadPostGameConfig } from '#lib/server/post-game/config.ts';
+import { postGameControls } from '#lib/server/post-game/controls.ts';
 import { createHenrikDevClient } from '#lib/server/post-game/providers/henrikdev.ts';
 import { createSpectraClient } from '#lib/server/post-game/providers/spectra.ts';
 import { PostGameProviderError } from '#lib/server/post-game/providers/http.ts';
@@ -38,26 +39,7 @@ export const load: PageServerLoad = async ({ params }) => {
 	]);
 	return {
 		...management,
-		postGame: {
-			gameId: params.gameId,
-			availability: config.availability,
-			groupCode: config.spectra?.groupCode ?? '',
-			discardablePlayers: management.statistics.provenance.discardablePlayerIds.flatMap(
-				(playerId) => {
-					const player = management.players.find((candidate) => candidate.id === playerId);
-					return player ? [{ id: player.id, displayName: player.displayName }] : [];
-				}
-			),
-			anchors: management.players
-				.filter(
-					(player) => player.riotId && management.lineup.some((row) => row.playerId === player.id)
-				)
-				.map((player) => ({
-					id: player.id,
-					displayName: player.displayName,
-					riotId: player.riotId!
-				}))
-		}
+		postGame: postGameControls(management, config)
 	};
 };
 

@@ -79,6 +79,7 @@
 	<section class="admin-editor" aria-label="Saved post-game report">
 		<h2 class="h3">Post-Game Report · Game {management.game.number}</h2>
 		<PostGameEditor
+			postGame={management.postGame}
 			revision={management.game.revision}
 			{entries}
 			scoreboard={management.statistics.scoreboard}

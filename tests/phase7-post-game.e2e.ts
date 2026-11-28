@@ -123,6 +123,10 @@ test('Spectra bounded pending/cancel and shared import persist without stale lat
 	await page.getByRole('combobox', { name: 'Game', exact: true }).selectOption('pg-spectra');
 	await save(page, 'Take game live');
 	await page.goto('/admin/graphics/post-game');
+	const source = page.getByRole('region', { name: 'HenrikDev source' });
+	await expect(
+		source.getByRole('button', { name: 'Fetch Recent Matches', exact: true })
+	).toBeVisible();
 	await save(page, 'Show Post-Game');
 	const output = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
 	try {
