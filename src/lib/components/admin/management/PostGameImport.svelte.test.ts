@@ -272,9 +272,7 @@ it('keeps source order, candidates, ten-player diff and scoped conflicts; saved 
 	await view.rerender({ ...props, revision: 2 });
 	await expect.element(page.getByRole('button', { name: 'Confirm Import' })).toBeDisabled();
 	await expect
-		.element(
-			page.getByText('This review is stale. Fetch and review the report again before confirming.')
-		)
+		.element(page.getByText('This review is out of date. Fetch the report again.'))
 		.toBeVisible();
 	await expect
 		.element(page.getByRole('heading', { name: 'Review HenrikDev · match' }))
@@ -288,11 +286,13 @@ it('revises automatically after a manual mapping and ignores a late fetch from a
 	review.validation = ['Choose a local player.'];
 	let release: ((value: Response) => void) | undefined;
 	const operations: string[] = [];
+	const posted: Array<{ token: string; mappings: Record<string, string> }> = [];
 	vi.stubGlobal(
 		'fetch',
 		vi.fn(async (_url: string, init: RequestInit) => {
 			const input = JSON.parse((init.body as FormData).get('payload') as string);
 			operations.push(input.operation);
+			if (input.operation === 'revise') posted.push(input);
 			if (input.operation === 'discover')
 				return new Promise<Response>((resolve) => {
 					release = resolve;
@@ -311,6 +311,8 @@ it('revises automatically after a manual mapping and ignores a late fetch from a
 	await page.getByLabelText('Map provider player 1', { exact: true }).selectOptions('p0');
 	await expect.element(page.getByRole('button', { name: 'Confirm Import' })).toBeEnabled();
 	expect(operations).toContain('revise');
+	expect(posted).toMatchObject([{ token: 'token', mappings: { '0': 'p0' } }]);
+	expect(Object.values(posted[0].mappings)).not.toContain('');
 	expect(page.getByRole('button', { name: 'Review updated mappings' }).elements()).toHaveLength(0);
 	await page.getByLabelText('Anchor player').selectOptions('p0');
 	await page.getByRole('button', { name: 'Fetch Recent Matches', exact: true }).click();
@@ -388,4 +390,27 @@ it('shows a discover failure inside the HenrikDev section only', async () => {
 	await expect
 		.element(page.getByRole('region', { name: 'ValoSpectra source' }).getByText('Rate limited.'))
 		.not.toBeInTheDocument();
+});
+
+it('never posts empty mappings for the other unresolved rows when revising', async () => {
+	const review = preview();
+	for (const row of review.players.slice(0, 2)) {
+		row.playerId = null;
+		row.mappingState = 'unresolved';
+	}
+	const revises: Array<{ token: string; mappings: Record<string, string> }> = [];
+	vi.stubGlobal(
+		'fetch',
+		vi.fn(async (_url: string, init: RequestInit) => {
+			const input = JSON.parse((init.body as FormData).get('payload') as string);
+			if (input.operation === 'revise') revises.push(input);
+			return response({ review });
+		})
+	);
+	render(PostGameImport, props);
+	await page.getByRole('button', { name: 'Fetch Report', exact: true }).click();
+	await page.getByLabelText('Map provider player 2', { exact: true }).selectOptions('p1');
+	await expect.poll(() => revises.length).toBe(1);
+	expect(revises[0].token).toBe('token');
+	expect(revises[0].mappings).toEqual({ '1': 'p1' });
 });

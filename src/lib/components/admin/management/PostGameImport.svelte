@@ -350,9 +350,6 @@
 					.map((team) => `${team.teamKey} → ${teamName(team.entryId)}`)
 					.join(' · ')}
 			</p>
-			{#if stale && !revising}<p role="alert">
-					This review is stale. Fetch and review the report again before confirming.
-				</p>{/if}
 			{#each review.players as row (row.providerIndex)}
 				<section
 					class="space-y-2 border-t border-surface-300-700 pt-3"
@@ -371,7 +368,13 @@
 							onchange={(event) =>
 								void command('revise', {
 									token: review!.token,
-									mappings: { ...mappings, [String(row.providerIndex)]: event.currentTarget.value }
+									// bind:value writes '' for every unresolved row, and the server rejects empty ids.
+									mappings: Object.fromEntries(
+										Object.entries({
+											...mappings,
+											[String(row.providerIndex)]: event.currentTarget.value
+										}).filter(([, id]) => id)
+									)
 								})}
 							><option value="">Unresolved — choose a lineup player</option
 							>{#each review.localPlayers as player (player.playerId)}<option
