@@ -104,7 +104,7 @@ it('MVP scope owns only its controls and does not resubmit retained Player Stats
 			mvpScope: 'game'
 		}
 	} as BroadcastSnapshot;
-	const view = render(GraphicControls, { graphic: 'mvp', live });
+	const view = render(GraphicControls, { graphic: 'mvp', live, management: null });
 	await page.getByRole('combobox', { name: 'MVP scope', exact: true }).selectOptions('match');
 	const payloads = Array.from(
 		view.container.querySelectorAll<HTMLInputElement>('input[name="payload"]'),

@@ -11,7 +11,16 @@
 	import { statisticFields, type StatisticField } from '#lib/statistics/fields.ts';
 	import { playerInScope, statisticMetric } from '#lib/broadcast/selectors.ts';
 	import type { BroadcastSnapshot } from '#lib/broadcast/types.ts';
-	let { graphic, live }: { graphic: GraphicId; live: BroadcastSnapshot } = $props();
+	import type { GraphicsControlData } from './GraphicsWorkspace.svelte';
+	let {
+		graphic,
+		live,
+		management
+	}: {
+		graphic: GraphicId;
+		live: BroadcastSnapshot;
+		management: GraphicsControlData['management'];
+	} = $props();
 	const shown = $derived(live.controls.visibility[graphic]);
 	const published = $derived(live.publications[graphic]);
 	const onComposite = $derived(live.composite.visibility[graphic]);
@@ -101,7 +110,7 @@
 			</ManagementForm>
 		{/if}
 	</div>
-	{#if graphic === 'player-lineup'}<MapWinnerControl {live} />{/if}
+	{#if graphic === 'player-lineup'}<MapWinnerControl {live} {management} />{/if}
 	{#if graphic === 'player-stats' || graphic === 'mvp'}
 		<ManagementForm
 			action="?/controls"
