@@ -35,7 +35,7 @@ it('uses one saved group for live and post-game, preserves it on settings saves 
 });
 
 it.each([
-	['invalid provider address', JSON.stringify({ ...legacyConfig, gstackUrl: 'invalid' })],
+	['invalid provider address', JSON.stringify({ ...legacyConfig, gstackUrl: 'ftp://invalid' })],
 	['malformed JSON', '{"accessKey":"legacy-spectra-key"']
 ])('preserves a failed legacy import with %s and allows a corrected retry', async (_, original) => {
 	await withManagementFixture(async (fixture) => {
@@ -118,12 +118,12 @@ it.each(['decryption', 'validation'])(
 			if (failure === 'decryption') {
 				process.env.SETTINGS_ENCRYPTION_KEY = Buffer.alloc(32, 9).toString('base64');
 			} else {
-				await fixture.db.update(s.providerSettings).set({ gstackUrl: 'invalid' });
+				await fixture.db.update(s.providerSettings).set({ gstackUrl: 'ftp://invalid' });
 			}
 			vi.resetModules();
 			const reloaded = await import('./providers');
 			await expect(reloaded.loadProviderSettings()).rejects.toThrow(
-				failure === 'decryption' ? 'Could not decrypt saved settings' : 'valid HTTP or HTTPS'
+				failure === 'decryption' ? 'Could not decrypt saved settings' : 'GStack address:'
 			);
 			expect(await readFile(file, 'utf8')).toBe(original);
 		});

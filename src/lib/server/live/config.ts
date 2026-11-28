@@ -1,5 +1,6 @@
 import { readFile, unlink } from 'node:fs/promises';
 import { resolve } from 'node:path';
+import { SaveError } from '../services/save-error';
 
 export type LiveProviderConfig = {
 	revision: number;
@@ -41,6 +42,29 @@ function endpoint(value: unknown) {
 		throw new Error('Use an HTTP or HTTPS host without credentials, query parameters or a path.');
 	return url;
 }
+const gstackInvalid = () =>
+	new SaveError(
+		'invalid',
+		'GStack address: enter the GStack PC IP and port, for example 192.168.1.20:57780.'
+	);
+// shortcut: an explicit :80/:443 is erased by URL parsing and becomes 57780/57781; add a separate port field if GStack is ever reverse-proxied.
+export function gstackAddress(value: unknown): URL {
+	if (typeof value !== 'string' || value.length > 2048) throw gstackInvalid();
+	const text = value.trim();
+	let url: URL;
+	try {
+		url = new URL(
+			text.includes('://') ? text : `${text.endsWith(':57781') ? 'https' : 'http'}://${text}`
+		);
+	} catch {
+		throw gstackInvalid();
+	}
+	if (!['http:', 'https:'].includes(url.protocol)) throw gstackInvalid();
+	if (url.username || url.password)
+		throw new SaveError('invalid', 'GStack address: remove the user name and password.');
+	if (!url.port) url.port = url.protocol === 'https:' ? '57781' : '57780';
+	return new URL(url.origin + '/');
+}
 export function normalizeConfig(input: unknown, requireSpectra = true): LiveProviderConfig {
 	if (!input || typeof input !== 'object' || Array.isArray(input))
 		throw new Error('Invalid provider settings.');
@@ -75,7 +99,7 @@ export function normalizeConfig(input: unknown, requireSpectra = true): LiveProv
 		spectraExtrasUrl: extras.href,
 		accessKey: value.accessKey,
 		groupCode,
-		gstackUrl: endpoint(value.gstackUrl).href
+		gstackUrl: gstackAddress(value.gstackUrl).href
 	};
 }
 export function publicConfig(config: LiveProviderConfig) {
