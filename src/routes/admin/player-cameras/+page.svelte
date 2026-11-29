@@ -1,7 +1,5 @@
 <script lang="ts">
-	import { getContext, onMount } from 'svelte';
-	import { refreshAll } from '$app/navigation';
-	import type { createBroadcastClient } from '#lib/broadcast/client.ts';
+	import { onMount } from 'svelte';
 	import { copyText } from '#lib/cameras/clipboard.ts';
 	import { pageSecurity, type PageSecurity } from '#lib/cameras/security.ts';
 	import ManagementForm from '#lib/components/admin/management/ManagementForm.svelte';
@@ -30,34 +28,6 @@
 	let security = $state<PageSecurity | null>(null);
 	onMount(() => {
 		security = pageSecurity(location.protocol, window.isSecureContext);
-	});
-
-	// Follow live selection, lineup and booth changes made from other pages or PCs.
-	const broadcastClient = getContext<ReturnType<typeof createBroadcastClient>>('broadcast-client');
-	onMount(() => {
-		let revision = `${data.controlRevision}:${data.dataRevision}`;
-		let refreshing = false;
-		let queued = false;
-		async function refresh() {
-			queued = true;
-			if (refreshing) return;
-			refreshing = true;
-			try {
-				do {
-					queued = false;
-					await refreshAll();
-				} while (queued);
-			} finally {
-				refreshing = false;
-			}
-		}
-		return broadcastClient.subscribe((state) => {
-			if (!state.snapshot) return;
-			const next = `${state.snapshot.controlRevision}:${state.snapshot.dataRevision}`;
-			if (next === revision) return;
-			revision = next;
-			void refresh();
-		});
 	});
 
 	async function copy(text: string, title: string) {

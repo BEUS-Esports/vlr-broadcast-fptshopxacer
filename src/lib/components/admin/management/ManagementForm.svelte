@@ -47,6 +47,8 @@
 	});
 	const dirty = $derived(JSON.stringify(formState.draft) !== formState.baseline);
 	const saved = $derived(JSON.stringify(initial));
+	// The saved record moved under a dirty draft. Own-page saves rebase it, so this means another operator.
+	const outdated = $derived(dirty && !pending && saved !== formState.baseline);
 	const drafts = getContext<DraftRegistry | undefined>('management-drafts');
 	const id = Symbol();
 	$effect.pre(() => {
@@ -82,6 +84,7 @@
 
 <form
 	method="POST"
+	data-managed-form
 	{action}
 	class="space-y-4"
 	use:enhance={({ formData, cancel }) => {
@@ -135,6 +138,14 @@
 >
 	<input type="hidden" name="payload" value={JSON.stringify(formState.draft)} />
 	<noscript><p>Enable JavaScript to edit management records.</p></noscript>
+	{#if outdated}
+		<p role="status" class="text-warning-700-300">
+			Changed by another operator since you started editing.
+			<button type="button" class="btn preset-tonal-surface btn-sm" onclick={resetToSaved}
+				>Load latest</button
+			>
+		</p>
+	{/if}
 	<fieldset disabled={pending || !hydrated} class="min-w-0 space-y-4">
 		{@render children(formState.draft, pending, feedback)}
 	</fieldset>

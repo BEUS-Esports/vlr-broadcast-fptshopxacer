@@ -10,6 +10,8 @@ it('recognizes management POST attempts including refresh, excluding navigation 
 		'/admin/graphics',
 		'/admin/player-cameras',
 		'/admin/sponsors',
+		'/admin/settings',
+		'/admin/live',
 		'/admin/tournaments/[tournamentId]',
 		'/admin/games/[gameId]',
 		'/admin/matches/[matchId]'

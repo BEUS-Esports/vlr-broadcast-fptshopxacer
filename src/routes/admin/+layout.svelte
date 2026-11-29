@@ -23,7 +23,10 @@
 	import { graphicIds, graphicLabels, type GraphicId } from '#lib/broadcast/controls.ts';
 	import { toaster } from '#lib/toaster.ts';
 	import { onMount, setContext } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import { createBroadcastClient } from '#lib/broadcast/client.ts';
+	import { afterNavigate, refreshAll } from '$app/navigation';
+	import { followRevisions } from '#lib/components/admin/follow-revisions.ts';
 
 	let { children } = $props();
 	const graphicIcons: Record<GraphicId, typeof Monitor> = {
@@ -111,9 +114,32 @@
 	let broadcast = $state<ReturnType<typeof broadcastClient.getState> | null>(null);
 
 	let serverTime = $state<number | null>(null);
+	let sync = $state({ deferred: false, error: false });
+	let flush = $state<() => Promise<void>>(async () => {});
+
+	// Plain forms touched since their last submit; a refresh would overwrite what was typed.
+	// ManagementForm keeps its own draft and marks itself `data-managed-form`.
+	// shortcut: dirtiness is "touched since last submit", not a value diff; typing then undoing still defers.
+	const dirty = new SvelteSet<HTMLFormElement>();
+	const canRefresh = () => ![...dirty].some((form) => form.isConnected);
+	function touch(event: Event) {
+		const form = (event.target as HTMLInputElement).form;
+		if (form && !form.hasAttribute('data-managed-form')) dirty.add(form);
+	}
+	afterNavigate(() => {
+		dirty.clear();
+		// The new page just loaded fresh data; clear a notice about the page left behind.
+		if (sync.deferred) void flush();
+	});
 
 	onMount(() => {
 		const unsubscribe = broadcastClient.subscribe((state) => (broadcast = state));
+		const follower = followRevisions(broadcastClient, {
+			refresh: refreshAll,
+			canRefresh,
+			onState: (state) => (sync = state)
+		});
+		flush = follower.flush;
 		broadcastClient.connect();
 		const update = () => {
 			serverTime = broadcastClient.getState().clock?.now() ?? null;
@@ -122,13 +148,20 @@
 		const timer = setInterval(update, 500);
 		return () => {
 			clearInterval(timer);
+			follower.stop();
 			unsubscribe();
 			broadcastClient.disconnect();
 		};
 	});
 </script>
 
-<div class="flex h-dvh flex-col overflow-clip bg-surface-50-950 text-surface-950-50">
+<div
+	class="flex h-dvh flex-col overflow-clip bg-surface-50-950 text-surface-950-50"
+	oninput={touch}
+	onchange={touch}
+	onsubmit={(event) => dirty.delete(event.target as HTMLFormElement)}
+	onreset={(event) => dirty.delete(event.target as HTMLFormElement)}
+>
 	<a
 		class="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:rounded-base focus:preset-filled-primary-500 focus:p-3"
 		href="#main-content"
@@ -246,6 +279,16 @@
 			</Navigation.Content>
 		</Navigation>
 		<main id="main-content" class="min-h-0 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+			{#if sync.error}
+				<p role="alert" class="mb-4 preset-filled-error-500 px-4 py-2 text-sm font-semibold">
+					Could not refresh saved data. Reload before editing.
+				</p>
+			{:else if sync.deferred}
+				<p role="status" class="mb-4 preset-filled-warning-500 px-4 py-2 text-sm font-semibold">
+					Another operator saved changes. Save or close your edits to see them, or
+					<button type="button" class="underline" onclick={() => void flush()}>Load latest</button>
+				</p>
+			{/if}
 			{@render children()}
 		</main>
 	</div>

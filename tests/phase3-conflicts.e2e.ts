@@ -147,7 +147,8 @@ test('two operators retain losing map, lineup, ordered veto and result drafts un
 		await other.getByLabel('Alpha score (Team A)', { exact: true }).fill('4');
 		await other.getByLabel('Bravo score (Team B)', { exact: true }).fill('13');
 		await scores(page, '13', '4');
-		await staleSave(other, 'Finalize result', 'finalize');
+		// Live sync already shows the game as finalized, so the losing operator's button reads "Correct result".
+		await staleSave(other, 'Correct result', 'finalize');
 		await expect(other.getByLabel('Alpha score (Team A)', { exact: true })).toHaveValue('4');
 		await expect(other.getByLabel('Bravo score (Team B)', { exact: true })).toHaveValue('13');
 		await other.getByRole('button', { name: 'Reload this section', exact: true }).click();
