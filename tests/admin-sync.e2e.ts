@@ -113,3 +113,17 @@ test('provider settings saved on one PC appear on a clean Settings page elsewher
 	await a.getByRole('button', { name: 'Save settings', exact: true }).click();
 	await expect(address(b)).toHaveValue('http://10.1.2.3:57780/');
 });
+
+test('the deferred notice goes away when the operator closes their edit', async ({ browser }) => {
+	const { a, b } = await operators(browser);
+	const editor = await createTeam(a, 'Notice Original');
+	await b.goto(editor);
+	await b.getByRole('textbox', { name: 'Team name', exact: true }).fill('Typed by B');
+	await rename(a, 'Notice Renamed');
+	const notice = b.getByRole('status').filter({ hasText: 'Another operator saved changes' });
+	await expect(notice).toBeVisible();
+
+	await b.getByRole('link', { name: 'Close', exact: true }).click();
+	await expect(b.getByRole('table')).toContainText('Notice Renamed');
+	await expect(notice).toHaveCount(0);
+});

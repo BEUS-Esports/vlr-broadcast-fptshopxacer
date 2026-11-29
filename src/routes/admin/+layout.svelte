@@ -126,7 +126,11 @@
 		const form = (event.target as HTMLInputElement).form;
 		if (form && !form.hasAttribute('data-managed-form')) dirty.add(form);
 	}
-	afterNavigate(() => dirty.clear());
+	afterNavigate(() => {
+		dirty.clear();
+		// The new page just loaded fresh data; clear a notice about the page left behind.
+		if (sync.deferred) void flush();
+	});
 
 	onMount(() => {
 		const unsubscribe = broadcastClient.subscribe((state) => (broadcast = state));
