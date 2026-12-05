@@ -155,7 +155,7 @@ it('rotates oversized files, retains seven archives and keeps unrelated files', 
 	await writeFile(join(directory, 'keep.txt'), 'keep');
 	try {
 		for (let index = 0; index < 8; index++) {
-			await writeFile(join(directory, 'app.jsonl'), ' '.repeat(10 * 1024 * 1024));
+			await writeFile(join(directory, 'app.jsonl'), ' '.repeat(15 * 1024 * 1024));
 			const stop = startFileLogging(directory);
 			logEvent('info', 'rotation.check');
 			await stop();

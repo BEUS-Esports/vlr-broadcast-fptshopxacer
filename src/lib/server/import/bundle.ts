@@ -8,7 +8,7 @@ export const BUNDLE_LIMITS = {
 	zipBytes: 150 * 1024 * 1024,
 	entries: 500,
 	expandedBytes: 500 * 1024 * 1024,
-	imageBytes: 10 * 1024 * 1024
+	imageBytes: 15 * 1024 * 1024
 } as const;
 
 export type SheetRow = { row: number; cells: Record<string, string> }; // row = spreadsheet row, header = 1

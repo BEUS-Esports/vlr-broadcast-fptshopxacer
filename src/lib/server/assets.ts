@@ -7,7 +7,7 @@ import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
 import { SaveError } from './services/save-error';
 
 const directory = process.env.ASSET_DIR ?? join(process.cwd(), 'data', 'assets');
-const maxBytes = 10 * 1024 * 1024;
+const maxBytes = 15 * 1024 * 1024;
 export const STINGER_MAX_BYTES = 1024 ** 3;
 const filenamePattern =
 	/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp|webm|avif)$/;
