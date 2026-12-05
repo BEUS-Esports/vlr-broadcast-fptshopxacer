@@ -22,12 +22,12 @@ export const canonicalRiotId = (value: string) =>
 		.join('#');
 
 export function riotIdProblem(value: string): string | null {
-	const parts = value.split('#');
+	const parts = value.normalize('NFC').split('#');
 	if (parts.length !== 2) return 'Riot ID must contain exactly one #.';
 	if (!/^[\p{L}\p{N} ]{3,16}$/u.test(parts[0].trim()))
 		return 'Riot ID game name must be 3–16 letters, digits, or spaces.';
-	if (!/^[\p{L}\p{N}]{3,5}$/u.test(parts[1].trim()))
-		return 'Riot ID tagline must be 3–5 letters or digits.';
+	if (!/^[\p{L}\p{N} ]{3,5}$/u.test(parts[1].trim()))
+		return 'Riot ID tagline must be 3–5 letters, digits, or spaces.';
 	return null;
 }
 
