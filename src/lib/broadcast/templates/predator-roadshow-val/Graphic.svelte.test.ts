@@ -168,8 +168,8 @@ it('shows both teams with score, five player rows and a per-team MVP', () => {
 	const mvpA = view.container.querySelector('[data-entry-id="a"] [data-team-mvp]')!;
 	expect(mvpA.textContent).toContain('First A');
 	expect(mvpA.textContent).toContain('Saved agent');
-	expect(mvpA.textContent).toContain('21');
-	expect(mvpA.textContent).toContain('2.1');
+	expect(mvpA.textContent).toContain('21/10');
+	expect(mvpA.textContent).toContain('ACS 231.6');
 	expect(view.container.querySelector('[data-entry-id="a"] [data-score]')?.textContent).toBe('13');
 	expect(view.container.querySelector('[data-entry-id="b"] [data-score]')?.textContent).toBe('9');
 });
@@ -213,7 +213,7 @@ it('renders nothing for Map Winner when the game has no winner', () => {
 	expect(view.container.querySelector('img[alt="Predator"]')).toBeNull();
 });
 
-it('shows kills as K/D for a player who never died', () => {
+it('shows K/D as kills/deaths for a player who never died', () => {
 	const base = stats('single', ['kills']);
 	const players = base.scopes.game.statistics.players.map((player) =>
 		player.playerId === 'p1'
@@ -230,7 +230,7 @@ it('shows kills as K/D for a player who never died', () => {
 	const view = render(Graphic, { snapshot, graphic: 'post-game' });
 	expect(
 		view.container.querySelector('[data-entry-id="a"] [data-team-mvp]')?.textContent
-	).toContain('21.0');
+	).toContain('21/0');
 });
 
 // GSAP runs on the real animation clock (fake timers do not advance it), so these assert that the

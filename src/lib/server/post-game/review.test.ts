@@ -101,7 +101,8 @@ it('previews ten exact Riot ID mappings and imports canonical data without chang
 			scoreA: null,
 			scoreB: null,
 			resultType: null,
-			mvpPlayerId: null
+			// Empty MVP filled from the winning team; equal stats keep the first slot.
+			mvpPlayerId: 'a1'
 		});
 		expect((await fixture.db.select().from(s.gameLineups))[0].agentId).toBe('jett');
 		await expect(
@@ -124,6 +125,37 @@ it('previews ten exact Riot ID mappings and imports canonical data without chang
 				.gameRevision
 		).toBe(3);
 		expect(await fixture.db.select().from(s.gamePlayerStatistics)).toHaveLength(10);
+	});
+});
+
+it('fills an empty game MVP with the winning team’s best ranked player only', async () => {
+	await withManagementFixture(async (fixture) => {
+		await prepare(fixture);
+		const { createPostGameReview, importPostGameReport } = await import('./review');
+		const ranked = report();
+		const score: Record<string, number> = { a2: 250, a4: 250, b1: 400 };
+		ranked.players = ranked.players.map((p) => ({
+			...p,
+			performanceScore: score[p.externalPlayerId!] ?? 200,
+			assists: p.externalPlayerId === 'a4' ? 5 : 0
+		}));
+		const first = await createPostGameReview({
+			gameId: 'g',
+			expectedGameRevision: 1,
+			report: ranked
+		});
+		await importPostGameReport({ token: first.token, gameId: 'g', expectedGameRevision: 1 });
+		// a4 ties a2 on score and wins on (K + A) / D; b1 scored higher but lost.
+		expect((await fixture.db.select().from(s.games))[0].mvpPlayerId).toBe('a4');
+
+		await fixture.db.update(s.games).set({ mvpPlayerId: 'a1' }).where(eq(s.games.id, 'g'));
+		const again = await createPostGameReview({
+			gameId: 'g',
+			expectedGameRevision: 2,
+			report: ranked
+		});
+		await importPostGameReport({ token: again.token, gameId: 'g', expectedGameRevision: 2 });
+		expect((await fixture.db.select().from(s.games))[0].mvpPlayerId).toBe('a1');
 	});
 });
 
