@@ -308,7 +308,7 @@
 		font: 700 15px/1 var(--rs-font);
 	}
 	.stat strong {
-		font: 900 34px/1 var(--rs-font);
+		font: 900 28px/1 var(--rs-font);
 	}
 	.mvp {
 		position: relative;
