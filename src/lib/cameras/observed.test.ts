@@ -3,7 +3,7 @@ import type { BroadcastPreparedSnapshot } from '#lib/broadcast/types.ts';
 import { liveGameFixture, liveSessionFixture } from '#lib/live/fixtures.ts';
 import type { LiveGameState } from '#lib/live/types.ts';
 import type { BroadcastSnapshot } from '#lib/broadcast/types.ts';
-import { observedCamera, programObservedCamera } from './observed';
+import { observedCamera, programObservedCamera, seatCamera, seatForKey } from './observed';
 
 type Snapshot = Parameters<typeof observedCamera>[1];
 const lineup = (entryId: string, slot: number) => ({
@@ -103,5 +103,31 @@ describe('programObservedCamera', () => {
 		expect(programObservedCamera(program, envelope('live', false))).toBeNull();
 		expect(programObservedCamera(program, null)).toBeNull();
 		expect(programObservedCamera(null, envelope('live'))).toBeNull();
+	});
+});
+
+describe('test mode', () => {
+	it('maps 1-5 to booth 1, 6-9 and 0 to booth 2, and ignores other keys', () => {
+		expect(['1', '5', '6', '9', '0'].map(seatForKey)).toEqual([
+			'BOOTH1_S1',
+			'BOOTH1_S5',
+			'BOOTH2_S1',
+			'BOOTH2_S4',
+			'BOOTH2_S5'
+		]);
+		expect(['a', 'Escape', '10', ''].map(seatForKey)).toEqual([null, null, null, null]);
+	});
+	it('forces a seat with the portrait of the player sitting there', () => {
+		expect(seatCamera('BOOTH2_S3', snapshot(true))).toMatchObject({
+			seatId: 'BOOTH2_S3',
+			name: 'P-a3',
+			portraitPath: '/p/a3',
+			team: { name: 'Team a' }
+		});
+		expect(seatCamera('BOOTH1_S2', { ...snapshot(), lineups: [] })).toMatchObject({
+			seatId: 'BOOTH1_S2',
+			name: null,
+			portraitPath: null
+		});
 	});
 });

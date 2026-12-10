@@ -97,3 +97,24 @@ test('serves the observed-player output and hands out its URL', async ({ page, c
 		`${new URL(page.url()).origin}/gfx/live/player-camera`
 	);
 });
+
+test('test mode forces a seat from the number keys, only behind ?test', async ({ page }) => {
+	await page.route('https://vdo.ninja/**', (route) =>
+		route.fulfill({ contentType: 'text/html', body: '<!doctype html>' })
+	);
+	await page.goto('/gfx/live/player-camera');
+	await expect(page.getByText('TEST ·')).toHaveCount(0);
+
+	await page.goto('/gfx/live/player-camera?test');
+	const badge = page.getByText('TEST ·');
+	await expect(badge).toContainText('following program');
+	await page.keyboard.press('3');
+	await expect(badge).toContainText('BOOTH1_S3');
+	await page.keyboard.press('0');
+	await expect(badge).toContainText('BOOTH2_S5');
+	await page.keyboard.press('0');
+	await expect(badge).toContainText('following program');
+	await page.keyboard.press('7');
+	await page.keyboard.press('Escape');
+	await expect(badge).toContainText('following program');
+});

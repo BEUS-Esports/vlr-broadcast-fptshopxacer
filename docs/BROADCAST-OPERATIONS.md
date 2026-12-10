@@ -52,6 +52,7 @@ For rehearsal, `/gfx/live/composite` combines all seven in one output with share
 - Add it as its own OBS browser source and turn **Shutdown source when not visible** off. All ten camera streams connect when the page opens and stay warm so switching players is instant.
 - GStack only sends `PlayerPOV` when the Expansion Client runs with Observer Mode on. Without it the output stays blank.
 - The page embeds the camera room password in its links, so keep this URL on the LAN. Copy it from **Player Cameras**.
+- Test without the program feed: open the URL in a browser with `?test` (or `?check`). Keys 1-5 show booth 1 seats 1-5, and 6-9 and 0 show booth 2 seats 1-5. Pressing the same key again or Esc returns to the program feed. OBS never sees this unless the flag is in its URL.
 - If it stays blank in OBS but works in a browser, check HTTPS (open the URL with `?check` to see a warning), then follow the diagnostics checklist in `docs/vdo.ninja-cameras-tips-lol.md` §5 for the first multi-PC test.
 
 ## Predator Roadshow VALORANT

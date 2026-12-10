@@ -2,7 +2,7 @@ import type { BroadcastPreparedSnapshot } from '#lib/broadcast/types.ts';
 import { mappedGame } from '#lib/live/selectors.ts';
 import type { BroadcastSnapshot } from '#lib/broadcast/types.ts';
 import type { LiveGameEnvelope, LiveGameState } from '#lib/live/types.ts';
-import { seatId, type SeatId } from './vdo-ninja';
+import { seatId, seatIds, type SeatId } from './vdo-ninja';
 
 export type ObservedCamera = {
 	playerId: string | null;
@@ -54,4 +54,31 @@ export function programObservedCamera(
 ): ObservedCamera | null {
 	if (!snapshot || envelope?.status.health !== 'live') return null;
 	return observedCamera(mappedGame(snapshot, envelope), snapshot);
+}
+
+/** Test-mode keys: 1-5 are booth 1 seats 1-5, 6-9 and 0 are booth 2 seats 1-5. */
+export function seatForKey(key: string): SeatId | null {
+	return /^[0-9]$/.test(key) ? seatIds[(Number(key) + 9) % 10] : null;
+}
+
+/** A forced camera for one seat, independent of the live feed (portrait from that seat's lineup slot). */
+export function seatCamera(
+	seat: SeatId,
+	snapshot: Pick<BroadcastPreparedSnapshot, 'booths' | 'competition' | 'teams' | 'lineups'>
+): ObservedCamera {
+	const entryId = seat.startsWith('BOOTH1')
+		? snapshot.booths.booth1EntryId
+		: snapshot.booths.booth2EntryId;
+	const slot = Number(seat.slice(-1));
+	const player = snapshot.lineups.find(
+		(row) => row.entryId === entryId && row.slot === slot
+	)?.player;
+	const team = snapshot.teams.find((row) => row.entryId === entryId);
+	return {
+		playerId: player?.playerId ?? null,
+		name: player?.displayName ?? null,
+		portraitPath: player?.portraitPath ?? null,
+		team: team ? { name: team.name, logoPath: team.logoPath } : null,
+		seatId: seat
+	};
 }
