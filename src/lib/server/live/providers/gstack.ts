@@ -494,13 +494,22 @@ export function normalizeGStack(
 				player.shield.extra = numeric(raw.XShield, issues, `${field}.XShield`, 1000, true);
 				[player.kills, player.deaths, player.assists] = triplet(raw.KDA, issues, `${field}.KDA`, 3);
 				player.credits = numeric(raw.Creds, issues, `${field}.Creds`);
-				player.ultimate.ready = boolean(raw.Ultimate, issues, `${field}.Ultimate`, true);
-				[player.ultimate.current, player.ultimate.required] = triplet(
-					raw['Ultimate Points'],
-					issues,
-					`${field}.Ultimate Points`,
-					2
-				);
+				// `R/Y` ("ready") is the reliable ready sign; the separate Ultimate flag disagrees with the
+				// points in ~25% of a real capture, so it only decides when the points are missing.
+				const points = raw['Ultimate Points'];
+				if (points === 'R/Y') player.ultimate.ready = true;
+				else {
+					[player.ultimate.current, player.ultimate.required] = triplet(
+						points,
+						issues,
+						`${field}.Ultimate Points`,
+						2
+					);
+					player.ultimate.ready =
+						player.ultimate.required !== null
+							? false
+							: boolean(raw.Ultimate, issues, `${field}.Ultimate`, true);
+				}
 				for (const [index, key] of (['grenade', 'ability1', 'ability2'] as const).entries()) {
 					const value = raw[`Skill ${index + 1} Points`];
 					const label = `${field}.Skill ${index + 1} Points`;

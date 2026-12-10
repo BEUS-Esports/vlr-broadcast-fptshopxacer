@@ -54,11 +54,14 @@ describe('provider normalizers', () => {
 			expect(flags.filter((f) => f === false)).toHaveLength(9);
 			expect(issues).toEqual([]);
 		});
-		it.each([[undefined], [''], [null]])('leaves everyone unknown for %s without an issue', (pov) => {
-			const { flags, issues } = observed(pov);
-			expect(flags.every((f) => f === null)).toBe(true);
-			expect(issues).toEqual([]);
-		});
+		it.each([[undefined], [''], [null]])(
+			'leaves everyone unknown for %s without an issue',
+			(pov) => {
+				const { flags, issues } = observed(pov);
+				expect(flags.every((f) => f === null)).toBe(true);
+				expect(issues).toEqual([]);
+			}
+		);
 		it.each([['TeamLeft|0'], ['TeamLeft|6'], ['garbage'], ['teamleft|1'], [7]])(
 			'rejects %s: everyone unknown plus one issue',
 			(pov) => {
@@ -190,6 +193,36 @@ describe('provider normalizers', () => {
 			enhancedHealth: true,
 			enhancedShield: true,
 			abilities: true
+		});
+	});
+	describe('GStack ultimate readiness', () => {
+		const ultimate = (flag: string, points: string) => {
+			const wire = gstackFixture();
+			Object.assign(wire.TeamLeft[0], { Ultimate: flag, 'Ultimate Points': points });
+			const result = normalizeGStack(wire, context);
+			return {
+				ultimate: result.state!.teams[0].players[0].ultimate,
+				issues: result.issues.filter((i) => i.includes('Ultimate'))
+			};
+		};
+		it.each([['0'], ['1']])('treats R/Y as ready whatever the Ultimate flag (%s) says', (flag) => {
+			expect(ultimate(flag, 'R/Y')).toEqual({
+				ultimate: { ready: true, current: null, required: null },
+				issues: []
+			});
+		});
+		it.each([['0'], ['1']])(
+			'treats n/m as not ready whatever the Ultimate flag (%s) says',
+			(flag) => {
+				expect(ultimate(flag, '3/8')).toEqual({
+					ultimate: { ready: false, current: 3, required: 8 },
+					issues: []
+				});
+			}
+		);
+		it('falls back to the Ultimate flag only when the points are missing', () => {
+			expect(ultimate('1', '').ultimate.ready).toBe(true);
+			expect(ultimate('0', '').ultimate.ready).toBe(false);
 		});
 	});
 	it('requires complete KDA and ultimate pairs and bounds numeric text', () => {

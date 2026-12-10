@@ -7,6 +7,7 @@
 **Goal:** A new OBS browser-source URL, `/gfx/live/player-camera` (1920×1080, transparent background), always shows the player the in-game observer is currently spectating. It shows that player's booth camera when the camera is live, and otherwise their player image fitted into the 16:9 frame.
 
 **Architecture:**
+
 - **Provider layer:** Spectra already maps `isObserved` to `LivePlayerState.observed` (`src/lib/server/live/providers/spectra.ts:72`). GStack accumulates `PlayerPOV` (`src/lib/server/live/providers/gstack.ts:38,284`) but drops it. Map it to `observed` the same way.
 - **Pure selector:** resolves observed live player → mapped local `playerId` → lineup slot → booth and seat, reusing `boothViews` (`src/lib/cameras/booths.ts`).
 - **Output page:** mounts all 10 seat iframes once (as the GStack Champions-2025 HUD does, `docs/GStackHUD/Champions-HUD-2025/Console.html:543-553`) and only toggles which one is visible. Switching is then instant, with no reconnect. VDO.Ninja's iframe `postMessage` join/leave events decide between camera and fallback image.
@@ -14,6 +15,7 @@
 **Tech Stack:** SvelteKit 3, Svelte 5, the existing live SSE (`/api/live-game/events`, `src/lib/live/client.ts`) and broadcast SSE, VDO.Ninja iframe API (`docs/docs.vdo.ninja.llms.txt:132-137`).
 
 **Spec:** GitHub issue #18. User notes:
+
 - GStack sends `PlayerPOV` **only** when the Expansion Client is running with Observer Mode on.
 - Format, **confirmed from `docs/livenow_2026-12-05_1630.ndjson`** (12,753 snapshots): `TeamLeft|<1-5>` or `TeamRight|<1-5>`.
 
@@ -58,6 +60,7 @@
 ### Task 0: Capture and pin the GStack `PlayerPOV` format
 
 **Files:**
+
 - Modify: `src/lib/live/fixtures.ts:166`
 - Modify: `docs/LIVE-PROVIDER-TRANSPORT.md:484` (document the confirmed format)
 
@@ -68,10 +71,12 @@
 ### Task 1: Map GStack `PlayerPOV` to `observed`
 
 **Files:**
+
 - Modify: `src/lib/server/live/providers/gstack.ts` (`normalizeGStack`, ~line 440-500)
 - Test: `src/lib/server/live/providers/gstack-deltas.test.ts`, `src/lib/server/live/providers/normalizers.test.ts`
 
 **Interfaces:**
+
 - Produces: `parsePlayerPov(raw: unknown): { side: 'left' | 'right'; slot: 1 | 2 | 3 | 4 | 5 } | null` (exported for tests, using the Task 0 grammar). `normalizeGStack` sets `observed = true` on that player and `false` on the other nine. When the field is absent, empty or unparseable, it sets all ten to `null` and adds an `issues` entry only when the value is present but unparseable.
 
 - [ ] **Step 1: Write the failing tests:**
@@ -87,10 +92,12 @@
 ### Task 2: Observed-camera selector
 
 **Files:**
+
 - Create: `src/lib/cameras/observed.ts`
 - Test: `src/lib/cameras/observed.test.ts`
 
 **Interfaces:**
+
 - Produces:
 
 ```ts
@@ -107,7 +114,7 @@ export function observedCamera(
 ): ObservedCamera | null; // null when zero or more than one player is observed
 ```
 
-  Seat lookup: find the `snapshot.lineups` row for `playerId` (its `entryId` and `slot`), then take the seat from `boothViews(snapshot)` for the booth whose entry matches.
+Seat lookup: find the `snapshot.lineups` row for `playerId` (its `entryId` and `slot`), then take the seat from `boothViews(snapshot)` for the booth whose entry matches.
 
 - [ ] **Step 1: Write the failing tests:** each Review Focus item tagged Task 2, plus the normal case (Team A slot 3 observed → `BOOTH1_S3`; with booths swapped → `BOOTH2_S3`).
 - [ ] **Step 2: Run them, implement, and run them again.** `pnpm vitest run src/lib/cameras`. Expected: PASS.
@@ -116,6 +123,7 @@ export function observedCamera(
 ### Task 3: `/gfx/live/player-camera` output
 
 **Files:**
+
 - Create: `src/routes/gfx/live/player-camera/+page.server.ts` (loads `loadCameraSettings()`: room and password)
 - Create: `src/routes/gfx/live/player-camera/+page.svelte`
 - Create: `src/lib/broadcast/PlayerCameraOutput.svelte` (the component under test)
@@ -124,6 +132,7 @@ export function observedCamera(
 - Test: `src/lib/broadcast/PlayerCameraOutput.svelte.test.ts`, `tests/player-cameras.e2e.ts`
 
 **Interfaces:**
+
 - Consumes: `observedCamera` (Task 2), `createLiveClient` (`src/lib/live/client.ts`), and the layout-free broadcast client (`createBroadcastClient`).
 
 - [ ] **Step 1: Write the failing tests.**
@@ -142,6 +151,7 @@ export function observedCamera(
 ### Task 4: Operator access and docs
 
 **Files:**
+
 - Modify: `src/routes/admin/player-cameras/+page.svelte` (a "Program output: observed player" row with a Copy URL button, reusing `copy()`)
 - Modify: `docs/BROADCAST-OPERATIONS.md` (OBS setup: 1920×1080 browser source, "Shutdown source when not visible" off so the 10 streams stay warm, GStack Observer Mode requirement, and a pointer to the diagnostics checklist in `docs/vdo.ninja-cameras-tips-lol.md` §5 for the first multi-PC test)
 - Test: `tests/player-cameras.e2e.ts`

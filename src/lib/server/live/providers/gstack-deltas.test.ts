@@ -116,7 +116,7 @@ describe('GStack safe command protocol', () => {
 			hasSpike: true,
 			extraHealth: 20,
 			shield: { kind: 'regen', current: null, extra: 0 },
-			ultimate: { ready: true, current: 2, required: 8 },
+			ultimate: { ready: false, current: 2, required: 8 },
 			abilities: { ability2: { current: 0, capacity: 2 } }
 		});
 		expect(state.spike.state).toBe('carried');
@@ -166,9 +166,9 @@ describe('GStack safe command protocol', () => {
 				(t) => t.players[0].observed
 			);
 		expect(observed()).toEqual([false, true]);
-		expect(accumulator.apply('[ExecuteJSON]: {"Scoreboard":{"PlayerPOV":"TeamLeft|1"}}').accepted).toBe(
-			true
-		);
+		expect(
+			accumulator.apply('[ExecuteJSON]: {"Scoreboard":{"PlayerPOV":"TeamLeft|1"}}').accepted
+		).toBe(true);
 		expect(observed()).toEqual([true, false]);
 	});
 });
