@@ -1,0 +1,87 @@
+<script lang="ts">
+	import { onMount } from 'svelte';
+	import type { ObservedCamera } from '#lib/cameras/observed.ts';
+	import {
+		programViewUrl,
+		seatIds,
+		VDO_NINJA_ORIGIN,
+		type SeatId
+	} from '#lib/cameras/vdo-ninja.ts';
+
+	let {
+		camera,
+		room,
+		password
+	}: { camera: ObservedCamera | null; room: string; password: string } = $props();
+
+	let mounted = $state(0);
+	let frames = $state<Partial<Record<SeatId, HTMLIFrameElement>>>({});
+	// Keyed by link, so a new room or password starts unconnected until the frame reports again.
+	let connected = $state<Record<string, boolean>>({});
+	const src = (seat: SeatId) => programViewUrl(seat, room, password);
+	const showing = $derived(camera?.seatId && connected[src(camera.seatId)] ? camera.seatId : null);
+
+	// Stagger the ten connections so they do not all start in one frame (tips doc §3.5).
+	onMount(() => {
+		let timer: ReturnType<typeof setTimeout>;
+		const step = () => {
+			if (++mounted < seatIds.length) timer = setTimeout(step, 300);
+		};
+		timer = setTimeout(step, 0);
+		return () => clearTimeout(timer);
+	});
+
+	// VDO.Ninja posts { action: 'view-connection', value: boolean } from the viewer iframe.
+	function onmessage(event: MessageEvent) {
+		if (event.origin !== VDO_NINJA_ORIGIN) return;
+		const data = event.data as { action?: unknown; value?: unknown } | null;
+		if (data?.action !== 'view-connection') return;
+		const seat = seatIds.find((id) => frames[id]?.contentWindow === event.source);
+		if (seat) connected[src(seat)] = data.value === true;
+	}
+</script>
+
+<svelte:window {onmessage} />
+
+<div class="stage">
+	{#if camera && !showing && camera.portraitPath}
+		<img class="portrait" src={camera.portraitPath} alt="" />
+	{/if}
+	{#if room}
+		<!-- The pool never depends on live state: hiding keeps frames rendering and instantly swappable. -->
+		{#each seatIds as seat, index (seat)}
+			{#if index < mounted}
+				<iframe
+					bind:this={frames[seat]}
+					src={src(seat)}
+					title={seat}
+					allow="autoplay"
+					style:opacity={showing === seat ? 1 : 0}
+				></iframe>
+			{/if}
+		{/each}
+	{/if}
+</div>
+
+<style>
+	.stage {
+		position: relative;
+		width: 1920px;
+		height: 1080px;
+		overflow: hidden;
+		background: transparent;
+	}
+	.portrait,
+	iframe {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		border: 0;
+		background: transparent;
+	}
+	.portrait {
+		object-fit: cover;
+		object-position: top center;
+	}
+</style>

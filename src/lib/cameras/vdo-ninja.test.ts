@@ -1,5 +1,13 @@
 import { expect, it } from 'vitest';
-import { directorUrl, previewUrl, pushUrl, seatId, seatIds, VDO_NINJA_ORIGIN } from './vdo-ninja';
+import {
+	directorUrl,
+	previewUrl,
+	programViewUrl,
+	pushUrl,
+	seatId,
+	seatIds,
+	VDO_NINJA_ORIGIN
+} from './vdo-ninja';
 
 function parts(value: string) {
 	const url = new URL(value);
@@ -66,4 +74,17 @@ it('encodes values instead of injecting parameters', () => {
 	expect(url.searchParams.get('room')).toBe('a b&c');
 	expect(url.searchParams.get('password')).toBe('p=q');
 	expect(url.searchParams.has('c')).toBe(false);
+});
+
+it('builds a muted transparent full-quality program link without a scale', () => {
+	const params = new Map(parts(programViewUrl('BOOTH1_S3', 'r', 'p')));
+	expect(params.get('view')).toBe('BOOTH1_S3');
+	expect(params.get('room')).toBe('r');
+	expect(params.get('password')).toBe('p');
+	for (const key of ['noaudio', 'transparent', 'cleanoutput', 'disablehotkeys'])
+		expect(params.get(key)).toBe('');
+	expect(params.get('codec')).toBe('h264');
+	expect(params.get('vb')).toBe('2500');
+	expect(params.get('scene')).toBe('0');
+	expect(params.has('scale')).toBe(false);
 });
