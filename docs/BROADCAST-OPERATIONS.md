@@ -45,6 +45,15 @@ For rehearsal, `/gfx/live/composite` combines all seven in one output with share
 - Layers from back to front: 0 In-Game; 1 Player Lineup, Player Stats, Map Veto, Post-Game, MVP; 2 Agent Select. Each layer holds one graphic. Taking another graphic live on an occupied layer plays the old one's out animation first, then the new one's in animation. Graphics on different layers stack.
 - Compare vMix performance before going on air with it. Keep the individual URLs as a rehearsed fallback.
 
+## Observed-player camera
+
+`/gfx/live/player-camera` (1920×1080, transparent) shows the player the in-game observer is spectating: their booth camera when it is live, otherwise their portrait fitted to the frame from the head down. It is blank when nobody is spectated.
+
+- Add it as its own OBS browser source and turn **Shutdown source when not visible** off. All ten camera streams connect when the page opens and stay warm so switching players is instant.
+- GStack only sends `PlayerPOV` when the Expansion Client runs with Observer Mode on. Without it the output stays blank.
+- The page embeds the camera room password in its links, so keep this URL on the LAN. Copy it from **Player Cameras**.
+- If it stays blank in OBS but works in a browser, check HTTPS (open the URL with `?check` to see a warning), then follow the diagnostics checklist in `docs/vdo.ninja-cameras-tips-lol.md` §5 for the first multi-PC test.
+
 ## Predator Roadshow VALORANT
 
 - Give each stop's tournament a slug starting with `predator-roadshow-val-`, for example `predator-roadshow-val-dong-nai`, `-da-nang` or `-ha-noi`.

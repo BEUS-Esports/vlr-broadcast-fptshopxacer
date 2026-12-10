@@ -94,6 +94,25 @@
 		</p>
 	{/if}
 
+	<section
+		class="flex flex-wrap items-center justify-between gap-4 card p-4"
+		aria-label="Program output"
+	>
+		<div>
+			<h2 class="h4">Program output: observed player</h2>
+			<p class="text-sm text-surface-600-400">
+				OBS browser source, 1920×1080. Shows the in-game observer's current player and is blank
+				otherwise. Needs GStack Observer Mode.
+			</p>
+		</div>
+		<button
+			type="button"
+			class="btn preset-filled-primary-500"
+			onclick={() => copy(`${location.origin}/gfx/live/player-camera`, 'Output URL copied')}
+			>Copy URL</button
+		>
+	</section>
+
 	{#each data.booths as booth (booth.booth)}
 		{@const count = booth.seats.filter((seat) => connected[seat.id]).length}
 		<section class="space-y-3" aria-label={`Booth ${booth.booth}`}>

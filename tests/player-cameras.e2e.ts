@@ -80,3 +80,20 @@ test('hands out seat links and swaps booths without touching Team A/B', async ({
 	await save(page, 'Save room');
 	expect(dialog).toContain('Every handed-out player link stops working');
 });
+
+test('serves the observed-player output and hands out its URL', async ({ page, context }) => {
+	await page.route('https://vdo.ninja/**', (route) =>
+		route.fulfill({ contentType: 'text/html', body: '<!doctype html>' })
+	);
+	await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+
+	// The static route must win over /gfx/live/[graphic], which would 404 on an unknown id.
+	const response = await page.goto('/gfx/live/player-camera');
+	expect(response?.status()).toBe(200);
+
+	await page.goto('/admin/player-cameras');
+	await page.getByRole('button', { name: 'Copy URL' }).click();
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
+		`${new URL(page.url()).origin}/gfx/live/player-camera`
+	);
+});
