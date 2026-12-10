@@ -32,7 +32,7 @@ Spectra imports use its separate hosted statistics service. Running the outgoing
 ## Data rules
 
 - Blank means unknown; zero means measured zero.
-- Performance Score is independent of the provider's combat score. Trades are unavailable from these adapters.
+- Performance Score comes from the v4 `players[].performance.score`, rounded to a whole number (not the combat score `stats.score`). Trades are unavailable from these adapters.
 - Missing or incomplete round events, including the verified surrender shape, leave derived metrics blank.
 - Responses are capped at 20 MiB of decompressed body before JSON parsing, including recent-match discovery and each Spectra poll. Oversized responses are cancelled and reported as invalid; fetch fewer HenrikDev candidates or enter the data manually. Live-provider HTTP responses have their own 1 MiB cap.
 - Provider errors leave the manual editor available.
