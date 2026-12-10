@@ -44,23 +44,25 @@
 <svelte:window {onmessage} />
 
 <div class="stage">
-	{#if camera && !showing && camera.portraitPath}
-		<div class="fallback"><img class="portrait" src={camera.portraitPath} alt="" /></div>
-	{/if}
-	{#if room}
-		<!-- The pool never depends on live state: hiding keeps frames rendering and instantly swappable. -->
-		{#each seatIds as seat, index (seat)}
-			{#if index < mounted}
-				<iframe
-					bind:this={frames[seat]}
-					src={src(seat)}
-					title={seat}
-					allow="autoplay"
-					style:opacity={showing === seat ? 1 : 0}
-				></iframe>
-			{/if}
-		{/each}
-	{/if}
+	<div class="box">
+		{#if camera && !showing && camera.portraitPath}
+			<div class="fallback"><img class="portrait" src={camera.portraitPath} alt="" /></div>
+		{/if}
+		{#if room}
+			<!-- The pool never depends on live state: hiding keeps frames rendering and instantly swappable. -->
+			{#each seatIds as seat, index (seat)}
+				{#if index < mounted}
+					<iframe
+						bind:this={frames[seat]}
+						src={src(seat)}
+						title={seat}
+						allow="autoplay"
+						style:opacity={showing === seat ? 1 : 0}
+					></iframe>
+				{/if}
+			{/each}
+		{/if}
+	</div>
 </div>
 
 <style>
@@ -70,6 +72,16 @@
 		height: 1080px;
 		overflow: hidden;
 		background: transparent;
+	}
+	/* The in-game camera box, placed like Spectra's playercams box (issue #18): 16:9, above the
+	   observed player's own HUD. Everything else on the 1920x1080 canvas stays transparent. */
+	.box {
+		position: absolute;
+		left: 476px;
+		top: 752px;
+		width: 313px;
+		height: 176px;
+		overflow: hidden;
 	}
 	/* The Lineup card's look in 16:9: dark-to-teal gradient under a thin teal grid. */
 	.fallback {

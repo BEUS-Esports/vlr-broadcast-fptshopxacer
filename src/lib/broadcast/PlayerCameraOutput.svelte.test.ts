@@ -99,3 +99,18 @@ it('never reloads a camera when the observed player or live state changes', asyn
 		Array(10).fill('other')
 	);
 });
+
+it('draws a 16:9 box at the in-game spot, and nothing else on the canvas', async () => {
+	render(PlayerCameraOutput, { camera: camera('BOOTH1_S3'), room: 'r', password: 'p' });
+	await mountAll();
+	const stage = document.querySelector('.stage')!.getBoundingClientRect();
+	const rect = (el: Element) => {
+		const box = el.getBoundingClientRect();
+		return [box.x - stage.x, box.y - stage.y, box.width, box.height];
+	};
+	expect(rect(document.querySelector('.box')!)).toEqual([476, 752, 313, 176]);
+	expect(rect(frames()[0])).toEqual([476, 752, 313, 176]);
+	expect(getComputedStyle(document.querySelector('.box')!).backgroundColor).toBe(
+		'rgba(0, 0, 0, 0)'
+	);
+});

@@ -2,6 +2,8 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
+> **Layout correction (2026-12-10):** the output is the in-game camera box, not full screen: a 313×176 16:9 box at x=476, y=752 on the transparent 1920×1080 canvas (Spectra's player-cam position). Wherever the plan below says the camera or fallback fills the 1920×1080 frame, read "fills that box". The vb=2500 reasoning in Decision 4 therefore overshoots; revisit it at the multi-PC test.
+
 > **Status:** All design questions are decided (see Decisions). Task 0 is done: the 2026-12-05 capture pinned the format as 1-based (`TeamLeft|1`..`TeamRight|5`).
 
 **Goal:** A new OBS browser-source URL, `/gfx/live/player-camera` (1920×1080, transparent background), always shows the player the in-game observer is currently spectating. It shows that player's booth camera when the camera is live, and otherwise their player image fitted into the 16:9 frame.
