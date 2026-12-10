@@ -45,7 +45,7 @@
 
 <div class="stage">
 	{#if camera && !showing && camera.portraitPath}
-		<img class="portrait" src={camera.portraitPath} alt="" />
+		<div class="fallback"><img class="portrait" src={camera.portraitPath} alt="" /></div>
 	{/if}
 	{#if room}
 		<!-- The pool never depends on live state: hiding keeps frames rendering and instantly swappable. -->
@@ -70,6 +70,16 @@
 		height: 1080px;
 		overflow: hidden;
 		background: transparent;
+	}
+	/* The Lineup card's look in 16:9: dark-to-teal gradient under a thin teal grid. */
+	.fallback {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		background:
+			repeating-linear-gradient(90deg, transparent 0 118px, rgb(0 200 200 / 0.35) 118px 120px),
+			repeating-linear-gradient(0deg, transparent 0 118px, rgb(0 200 200 / 0.35) 118px 120px),
+			linear-gradient(to bottom right, #000 0%, #004a4a 55%, #00c8c8 100%);
 	}
 	.portrait,
 	iframe {

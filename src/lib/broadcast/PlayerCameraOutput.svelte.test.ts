@@ -50,6 +50,9 @@ it('shows the portrait until the observed seat connects, then only that seat', a
 	expect(getComputedStyle(portrait).objectFit).toBe('cover');
 	expect(getComputedStyle(portrait).objectPosition).toMatch(/^50% 0%|^50% 0px/);
 	expect(getComputedStyle(portrait.parentElement!).overflow).toBe('hidden');
+	expect(getComputedStyle(portrait.parentElement!).backgroundImage).toContain(
+		'repeating-linear-gradient'
+	);
 	expect(frames().map(opacity)).toEqual(Array(10).fill(0));
 
 	const seat = frames()[2];
