@@ -435,6 +435,12 @@ function players(input: unknown): Array<{ slot: number; raw: Record<string, unkn
 		: null;
 }
 
+/** Confirmed from a real capture: 1-based, `TeamLeft|1`..`TeamRight|5`; `|n` is TeamXPlayer{n}. */
+export function parsePlayerPov(raw: unknown): { side: 'left' | 'right'; slot: number } | null {
+	const match = typeof raw === 'string' ? /^Team(Left|Right)\|([1-5])$/.exec(raw) : null;
+	return match ? { side: match[1] === 'Left' ? 'left' : 'right', slot: Number(match[2]) } : null;
+}
+
 export function normalizeGStack(
 	input: unknown,
 	context: LiveNormalizationContext
@@ -447,6 +453,9 @@ export function normalizeGStack(
 		return { state: null, issues: ['Invalid GStack TeamLeft/TeamRight players'] };
 	const issues: string[] = [];
 	const state = emptyState('gstack', context);
+	const pov = parsePlayerPov(wire.PlayerPOV);
+	if (!pov && wire.PlayerPOV !== undefined && wire.PlayerPOV !== null && wire.PlayerPOV !== '')
+		issues.push('PlayerPOV: unrecognized value');
 	state.teams = [left, right].map((list, teamIndex) => {
 		const providerSide = teamIndex === 0 ? 'left' : 'right';
 		return {
@@ -500,6 +509,7 @@ export function normalizeGStack(
 						player.abilities[key] = { current, capacity };
 					} else player.abilities[key].current = numeric(value, issues, label);
 				}
+				if (pov) player.observed = pov.side === providerSide && pov.slot === slot;
 				player.capabilities = {
 					health: player.health !== null,
 					enhancedHealth: player.extraHealth !== null,

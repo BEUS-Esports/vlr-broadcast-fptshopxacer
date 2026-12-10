@@ -163,6 +163,6 @@ export function gstackFixture() {
 		SpikeCarrier: '',
 		RoundHistoryTeam1: '',
 		RoundHistoryTeam2: '',
-		PlayerPOV: ''
+		PlayerPOV: 'TeamLeft|1'
 	};
 }

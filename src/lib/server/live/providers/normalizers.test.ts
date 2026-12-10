@@ -22,6 +22,52 @@ describe('provider normalizers', () => {
 		});
 		expect(result.issues).toContain('left.Player1.Skill 3 Points: invalid progress');
 	});
+	describe('GStack PlayerPOV', () => {
+		// Confirmed from a real capture (docs/livenow_2026-12-05_1630.ndjson): 1-based, never |0.
+		const fivePlayers = (pov?: unknown) => {
+			const wire = gstackFixture() as Record<string, unknown>;
+			const team = (side: string) =>
+				Object.fromEntries(
+					[1, 2, 3, 4, 5].map((slot) => [`Team${side}Player${slot}`, gstackFixture().TeamLeft[0]])
+				);
+			wire.TeamLeft = team('Left');
+			wire.TeamRight = team('Right');
+			if (pov === undefined) delete wire.PlayerPOV;
+			else wire.PlayerPOV = pov;
+			return wire;
+		};
+		const observed = (pov?: unknown) => {
+			const result = normalizeGStack(fivePlayers(pov), context);
+			return {
+				flags: result.state!.teams.flatMap((t) => t.players.map((p) => p.observed)),
+				issues: result.issues.filter((i) => i.includes('PlayerPOV'))
+			};
+		};
+		it.each([
+			['TeamLeft|1', 0],
+			['TeamLeft|5', 4],
+			['TeamRight|1', 5],
+			['TeamRight|5', 9]
+		])('marks %s as exactly one observed player', (pov, index) => {
+			const { flags, issues } = observed(pov);
+			expect(flags.map((f, i) => (f ? i : -1)).filter((i) => i >= 0)).toEqual([index]);
+			expect(flags.filter((f) => f === false)).toHaveLength(9);
+			expect(issues).toEqual([]);
+		});
+		it.each([[undefined], [''], [null]])('leaves everyone unknown for %s without an issue', (pov) => {
+			const { flags, issues } = observed(pov);
+			expect(flags.every((f) => f === null)).toBe(true);
+			expect(issues).toEqual([]);
+		});
+		it.each([['TeamLeft|0'], ['TeamLeft|6'], ['garbage'], ['teamleft|1'], [7]])(
+			'rejects %s: everyone unknown plus one issue',
+			(pov) => {
+				const { flags, issues } = observed(pov);
+				expect(flags.every((f) => f === null)).toBe(true);
+				expect(issues).toHaveLength(1);
+			}
+		);
+	});
 	it('namespaces stable Spectra identities separately from positional fallback keys', () => {
 		const wire = spectraFixture();
 		wire.teams[0].players[0].riotId = '';

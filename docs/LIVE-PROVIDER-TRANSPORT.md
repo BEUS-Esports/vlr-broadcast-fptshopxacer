@@ -484,6 +484,8 @@ RoundHistoryTeam2
 PlayerPOV
 ```
 
+`PlayerPOV` is the player the in-game observer is spectating, formatted `TeamLeft|<1-5>` or `TeamRight|<1-5>` (verified against a 12,753-snapshot capture). It is 1-based: `|n` is `Team{Side}Player{n}`, and `|0` never occurs. The capture never showed an empty or absent value, so how flycam or Observer Mode off appears is unverified; the normalizer treats absent/empty as "no observed player" and flags anything else unparseable.
+
 Each player currently supplies:
 
 ```text
