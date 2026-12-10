@@ -21,6 +21,7 @@ import type {
 	PostGameReview,
 	PostGameReviewPlayer
 } from '#lib/post-game/review.ts';
+import { compareRanking, kdaRatio } from '#lib/statistics/ranking.ts';
 import { bumpGameRevision } from '../services/games';
 import { getGameStatistics } from '../services/statistics';
 import { hasDatabaseError, SaveError } from '../services/save-error';
@@ -623,6 +624,7 @@ export async function importPostGameReport(input: {
 					])
 				)
 			);
+			const written: Array<PostGameMetrics & { playerId: string; entryId: string }> = [];
 			for (const row of preview.players) {
 				const saved = context.statistics.find((item) => item.playerId === row.playerId);
 				const choices = resolutions[row.playerId!];
@@ -648,6 +650,7 @@ export async function importPostGameReport(input: {
 					manuallyEditedAt: saved?.manuallyEditedAt ?? null,
 					agentManuallyEditedAt: saved?.agentManuallyEditedAt ?? null
 				};
+				written.push(values);
 				await tx
 					.insert(gamePlayerStatistics)
 					.values(values)
@@ -660,6 +663,17 @@ export async function importPostGameReport(input: {
 						.update(gameLineups)
 						.set({ agentId: row.proposed.agentId })
 						.where(and(eq(gameLineups.gameId, game.id), eq(gameLineups.playerId, row.playerId!)));
+			}
+			// Fill an empty game MVP with the winning team's best player; never replace an operator's pick.
+			if (!context.game.mvpPlayerId) {
+				const wonKey = review.report.teams.find((team) => team.won === true)?.key;
+				const winner =
+					context.game.winnerEntryId ??
+					preview.teamMappings.find((row) => row.teamKey === wonKey)?.entryId ??
+					null;
+				const [best] = written.filter((row) => row.entryId === winner).sort(compareRanking);
+				if (best && (best.performanceScore !== null || kdaRatio(best) !== null))
+					await tx.update(games).set({ mvpPlayerId: best.playerId }).where(eq(games.id, game.id));
 			}
 			await tx
 				.insert(gameStatisticsMeta)

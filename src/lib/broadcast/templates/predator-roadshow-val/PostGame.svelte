@@ -9,6 +9,8 @@
 	import Asset from '../../primitives/Asset.svelte';
 	import header from './assets/post-header.webp';
 	import { fitGroup } from './fit';
+	import { statLabels } from './labels';
+	import { compareRanking } from '#lib/statistics/ranking.ts';
 
 	let { snapshot }: { snapshot: BroadcastSnapshot } = $props();
 	const teams = $derived(presentationTeams(snapshot));
@@ -29,34 +31,31 @@
 				return {
 					slot,
 					saved,
+					performanceScore: statistics?.performanceScore.value ?? null,
 					kills: statistics?.kills.value ?? null,
 					deaths: statistics?.deaths.value ?? null,
+					assists: statistics?.assists.value ?? null,
 					firstBloods: statistics?.firstBloods.value ?? null
 				};
 			});
-			// Team MVP: most kills among filled slots; ties go to the lower slot.
-			const mvp =
-				rows.reduce<(typeof rows)[number] | null>(
-					(best, row) =>
-						!row.saved?.player
-							? best
-							: !best || (row.kills ?? -1) > (best.kills ?? -1)
-								? row
-								: best,
-					null
-				) ?? rows[0];
+			// Filled slots by ranking (stable, so ties keep slot order); the best is the team MVP.
+			const ranked = [
+				...rows.filter((row) => row.saved?.player).sort(compareRanking),
+				...rows.filter((row) => !row.saved?.player)
+			];
+			const mvp = ranked[0];
 			return {
 				position,
 				entryId,
 				team: position === 'left' ? teams.left : teams.right,
 				score: displayGameScore(snapshot, entryId),
 				mvp,
-				others: rows.filter((row) => row !== mvp)
+				others: ranked.slice(1)
 			};
 		})
 	);
 	const kd = (kills: number | null, deaths: number | null) =>
-		kills === null || deaths === null ? '—' : (kills / Math.max(deaths, 1)).toFixed(1);
+		kills === null || deaths === null ? '—' : `${kills}/${deaths}`;
 </script>
 
 <div class="post" {@attach fitGroup('players')} {@attach fitGroup('teams')}>
@@ -103,7 +102,11 @@
 							<span class="stat"
 								><small>K/D</small><strong>{kd(row.kills, row.deaths)}</strong></span
 							>
-							<span class="stat"><small>KILLS</small><strong>{row.kills ?? '—'}</strong></span>
+							<span class="stat"
+								><small>{statLabels.performanceScore.en}</small><strong
+									>{row.performanceScore ?? '—'}</strong
+								></span
+							>
 						</li>
 					{/each}
 				</ol>
@@ -124,8 +127,8 @@
 					</div>
 					<dl>
 						<div>
-							<dt>TOTAL KILLS</dt>
-							<dd>{side.mvp.kills ?? '—'}</dd>
+							<dt>{statLabels.performanceScore.en}</dt>
+							<dd>{side.mvp.performanceScore ?? '—'}</dd>
 						</div>
 						<div>
 							<dt>K/D</dt>
@@ -305,7 +308,7 @@
 		font: 700 15px/1 var(--rs-font);
 	}
 	.stat strong {
-		font: 900 34px/1 var(--rs-font);
+		font: 900 28px/1 var(--rs-font);
 	}
 	.mvp {
 		position: relative;
