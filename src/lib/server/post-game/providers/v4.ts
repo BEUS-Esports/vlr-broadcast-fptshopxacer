@@ -49,6 +49,8 @@ export function decodeV4Report(
 		const tag = text(row.tag);
 		const agent = object(row.agent);
 		const stats = object(row.stats);
+		// Riot's per-round performance score arrives as a decimal; the stored metric is an integer.
+		const score = object(row.performance).score;
 		return {
 			externalPlayerId,
 			riotId: name && tag && !name.includes('#') && !tag.includes('#') ? `${name}#${tag}` : null,
@@ -58,7 +60,10 @@ export function decodeV4Report(
 			kills: count(stats.kills),
 			deaths: count(stats.deaths),
 			assists: count(stats.assists),
-			performanceScore: null,
+			performanceScore:
+				typeof score === 'number' && Number.isFinite(score) && score >= 0
+					? count(Math.round(score))
+					: null,
 			trades: null,
 			firstBloods: null as number | null,
 			plants: null as number | null,

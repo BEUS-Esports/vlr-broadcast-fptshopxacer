@@ -86,7 +86,7 @@ describe('strict v4 normalization', () => {
 			kills: 1,
 			deaths: 0,
 			assists: 0,
-			performanceScore: null,
+			performanceScore: 220,
 			trades: null
 		});
 		expect(JSON.stringify(report)).not.toContain('999');
@@ -116,11 +116,13 @@ describe('strict v4 normalization', () => {
 				players: fixture.data.players.map((p) => ({
 					...p,
 					agent: { id: 2, name: null },
-					stats: { kills: '1', deaths: -1, assists: 1.1 }
+					stats: { kills: '1', deaths: -1, assists: 1.1 },
+					performance: { score: '220' }
 				}))
 			}
 		};
 		expect(decodeHenrikMatch(payload).players[0]).toMatchObject({
+			performanceScore: null,
 			kills: null,
 			deaths: null,
 			assists: null,

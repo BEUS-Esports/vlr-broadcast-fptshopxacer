@@ -24,7 +24,8 @@ export const completedMatch = {
 				deaths: i === 1 || i === 6 ? 1 : 0,
 				assists: 0,
 				score: 999
-			}
+			},
+			performance: { score: 220.0171273231531, breakdown: { trades: 0.375 } }
 		})),
 		rounds: [
 			{ id: 0, plant: { player: { puuid: 'p0' } }, defuse: { player: { puuid: 'p5' } } },
