@@ -47,7 +47,7 @@ For rehearsal, `/gfx/live/composite` combines all seven in one output with share
 
 ## Observed-player camera
 
-`/gfx/live/player-camera` is a transparent 1920×1080 canvas with one 16:9 camera box (313×176 at x=476, y=752, where Spectra puts its player-cam box, above the observed player's own HUD). The box shows the player the in-game observer is spectating: their booth camera when it is live, otherwise their portrait on the Lineup grid backdrop. The rest of the canvas, and the box itself when nobody is spectated, stay transparent.
+`/gfx/live/player-camera` is a transparent 1920×1080 canvas with one 16:9 camera box (313×176 at x=476, y=752, where Spectra puts its player-cam box, above the observed player's own HUD). The box shows the player the in-game observer is spectating: their booth camera when it is live, otherwise their portrait on the Lineup grid backdrop. A name bar over its bottom shows the player's name and K/D/A, with a blue (attack) or red (defense) accent. The rest of the canvas, and the box itself when nobody is spectated, stay transparent.
 
 - Add it as its own OBS browser source and turn **Shutdown source when not visible** off. All ten camera streams connect when the page opens and stay warm so switching players is instant.
 - GStack only sends `PlayerPOV` when the Expansion Client runs with Observer Mode on. Without it the output stays blank.

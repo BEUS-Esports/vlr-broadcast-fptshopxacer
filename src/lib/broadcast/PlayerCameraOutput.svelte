@@ -62,6 +62,15 @@
 				{/if}
 			{/each}
 		{/if}
+		{#if camera?.name}
+			<div class="bar" data-side={camera.side}>
+				<span class="accent"></span>
+				<span class="name">{camera.name}</span>
+				{#if camera.kda}
+					<span class="kda">{camera.kda.kills} / {camera.kda.deaths} / {camera.kda.assists}</span>
+				{/if}
+			</div>
+		{/if}
 	</div>
 </div>
 
@@ -82,6 +91,42 @@
 		width: 313px;
 		height: 176px;
 		overflow: hidden;
+	}
+	/* Name bar like Spectra's: team-side accent, name, K/D/A, over the bottom of the video. */
+	.bar {
+		position: absolute;
+		left: 4px;
+		bottom: 4px;
+		width: 305px;
+		height: 40px;
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		background: rgb(0 0 0 / 0.7);
+		color: white;
+		font: 700 18px/1 sans-serif;
+		--accent: #c0c8d3;
+	}
+	.bar[data-side='attack'] {
+		--accent: var(--hud-attack, #248bff);
+	}
+	.bar[data-side='defense'] {
+		--accent: var(--hud-defense, #ff4655);
+	}
+	.accent {
+		align-self: stretch;
+		width: 8px;
+		background: var(--accent);
+		opacity: 0.7;
+	}
+	.name {
+		flex: 1;
+		overflow: hidden;
+		white-space: nowrap;
+		text-overflow: ellipsis;
+	}
+	.kda {
+		padding-right: 12px;
 	}
 	/* The Lineup card's look in 16:9: dark-to-teal gradient under a thin teal grid. */
 	.fallback {

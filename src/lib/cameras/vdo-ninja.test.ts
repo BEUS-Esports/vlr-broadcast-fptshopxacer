@@ -84,7 +84,7 @@ it('builds a muted transparent full-quality program link without a scale', () =>
 	for (const key of ['noaudio', 'transparent', 'cleanoutput', 'disablehotkeys'])
 		expect(params.get(key)).toBe('');
 	expect(params.get('codec')).toBe('h264');
-	expect(params.get('vb')).toBe('2500');
+	expect(params.get('vb')).toBe('2000');
 	expect(params.get('scene')).toBe('0');
 	expect(params.has('scale')).toBe(false);
 });

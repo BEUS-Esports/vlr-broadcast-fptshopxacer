@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-> **Layout correction (2026-12-10):** the output is the in-game camera box, not full screen: a 313×176 16:9 box at x=476, y=752 on the transparent 1920×1080 canvas (Spectra's player-cam position). Wherever the plan below says the camera or fallback fills the 1920×1080 frame, read "fills that box". The vb=2500 reasoning in Decision 4 therefore overshoots; revisit it at the multi-PC test.
+> **Layout correction (2026-12-10):** the output is the in-game camera box, not full screen: a 313×176 16:9 box at x=476, y=752 on the transparent 1920×1080 canvas (Spectra's player-cam position). Wherever the plan below says the camera or fallback fills the 1920×1080 frame, read "fills that box". The user chose vb=2000 for it (Decision 4 said 2500) and wants a name bar (name, K/D/A, side accent) like Spectra's, overriding the "no name plate" part of Decision 2 for the box.
 
 > **Status:** All design questions are decided (see Decisions). Task 0 is done: the 2026-12-05 capture pinned the format as 1-based (`TeamLeft|1`..`TeamRight|5`).
 

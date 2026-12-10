@@ -10,6 +10,8 @@ export type ObservedCamera = {
 	portraitPath: string | null;
 	team: { name: string; logoPath: string | null } | null;
 	seatId: SeatId | null; // null when unmapped or no booth/slot
+	side: 'attack' | 'defense' | null;
+	kda: { kills: number; deaths: number; assists: number } | null; // null unless all three are known
 };
 
 /** The one player the in-game observer is spectating, or null for none or an ambiguous feed. */
@@ -40,7 +42,12 @@ export function observedCamera(
 		name: lineup?.player?.displayName ?? player.observedName,
 		portraitPath: lineup?.player?.portraitPath ?? null,
 		team: row ? { name: row.name, logoPath: row.logoPath } : null,
-		seatId: lineup && booth ? seatId(booth, lineup.slot as 1 | 2 | 3 | 4 | 5) : null
+		seatId: lineup && booth ? seatId(booth, lineup.slot as 1 | 2 | 3 | 4 | 5) : null,
+		side: team.attacking === null ? null : team.attacking ? 'attack' : 'defense',
+		kda:
+			player.kills === null || player.deaths === null || player.assists === null
+				? null
+				: { kills: player.kills, deaths: player.deaths, assists: player.assists }
 	};
 }
 
@@ -79,6 +86,8 @@ export function seatCamera(
 		name: player?.displayName ?? null,
 		portraitPath: player?.portraitPath ?? null,
 		team: team ? { name: team.name, logoPath: team.logoPath } : null,
-		seatId: seat
+		seatId: seat,
+		side: null,
+		kda: null
 	};
 }

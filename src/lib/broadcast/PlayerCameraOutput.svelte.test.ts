@@ -9,7 +9,9 @@ const camera = (seatId: ObservedCamera['seatId'], portraitPath: string | null = 
 	name: 'Player',
 	portraitPath,
 	team: null,
-	seatId
+	seatId,
+	side: 'defense' as const,
+	kda: { kills: 0, deaths: 1, assists: 0 }
 });
 const frames = () => [...document.querySelectorAll('iframe')];
 const opacity = (frame: HTMLIFrameElement) => Number(frame.style.opacity);
@@ -113,4 +115,20 @@ it('draws a 16:9 box at the in-game spot, and nothing else on the canvas', async
 	expect(getComputedStyle(document.querySelector('.box')!).backgroundColor).toBe(
 		'rgba(0, 0, 0, 0)'
 	);
+});
+
+it('labels the box with the name and K/D/A, and only while someone is observed', async () => {
+	const view = render(PlayerCameraOutput, {
+		camera: camera('BOOTH1_S3'),
+		room: 'r',
+		password: 'p'
+	});
+	await mountAll();
+	const bar = () => document.querySelector('.bar');
+	expect(bar()?.textContent?.replace(/\s+/g, ' ').trim()).toBe('Player 0 / 1 / 0');
+	expect(bar()?.getAttribute('data-side')).toBe('defense');
+	await view.rerender({ camera: { ...camera('BOOTH1_S3'), kda: null } });
+	expect(bar()?.textContent?.trim()).toBe('Player');
+	await view.rerender({ camera: null });
+	expect(bar()).toBeNull();
 });

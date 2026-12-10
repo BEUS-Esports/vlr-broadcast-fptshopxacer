@@ -70,8 +70,8 @@ export function programViewUrl(seat: SeatId, room: string, password: string) {
 		['noaudio', ''],
 		['waitmessage', ''],
 		['codec', 'h264'],
-		// shortcut: fixed vb=2500 (tips doc §3.8 range); tune after the multi-PC test in tips doc §5.
-		['vb', 2500]
+		// shortcut: fixed vb=2000 (tips doc §3.8 range); tune after the multi-PC test in tips doc §5.
+		['vb', 2000]
 	]);
 }
 

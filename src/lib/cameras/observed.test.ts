@@ -59,13 +59,24 @@ function live(observedKeys: string[], mapped = true): LiveGameState {
 
 describe('observedCamera', () => {
 	it('resolves the observed player to their booth seat', () => {
-		expect(observedCamera(live(['left:3']), snapshot())).toEqual({
+		const state = live(['left:3']);
+		Object.assign(state.teams[0], { attacking: true });
+		Object.assign(state.teams[0].players[2], { kills: 7, deaths: 2, assists: 4 });
+		expect(observedCamera(state, snapshot())).toEqual({
 			playerId: 'a3',
 			name: 'P-a3',
 			portraitPath: '/p/a3',
 			team: { name: 'Team a', logoPath: '/l/a' },
-			seatId: 'BOOTH1_S3'
+			seatId: 'BOOTH1_S3',
+			side: 'attack',
+			kda: { kills: 7, deaths: 2, assists: 4 }
 		});
+	});
+	it('leaves side and K/D/A unknown when the provider has none', () => {
+		const state = live(['left:3']);
+		Object.assign(state.teams[0], { attacking: null });
+		Object.assign(state.teams[0].players[2], { kills: 7, deaths: null, assists: 4 });
+		expect(observedCamera(state, snapshot())).toMatchObject({ side: null, kda: null });
 	});
 	it('follows the booth the team actually sits in', () => {
 		expect(observedCamera(live(['left:3']), snapshot(true))?.seatId).toBe('BOOTH2_S3');
