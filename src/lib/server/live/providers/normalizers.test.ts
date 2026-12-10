@@ -220,9 +220,8 @@ describe('provider normalizers', () => {
 				});
 			}
 		);
-		it('falls back to the Ultimate flag only when the points are missing', () => {
-			expect(ultimate('1', '').ultimate.ready).toBe(true);
-			expect(ultimate('0', '').ultimate.ready).toBe(false);
+		it('leaves readiness unknown when the points are missing', () => {
+			expect(ultimate('1', '').ultimate.ready).toBeNull();
 		});
 	});
 	it('requires complete KDA and ultimate pairs and bounds numeric text', () => {

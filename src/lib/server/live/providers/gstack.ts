@@ -1,6 +1,5 @@
 import type { LiveGameState, LiveNormalizationContext, LiveRoundResult } from '#lib/live/types.ts';
 import {
-	boolean,
 	emptyPlayer,
 	emptyState,
 	finish,
@@ -494,8 +493,8 @@ export function normalizeGStack(
 				player.shield.extra = numeric(raw.XShield, issues, `${field}.XShield`, 1000, true);
 				[player.kills, player.deaths, player.assists] = triplet(raw.KDA, issues, `${field}.KDA`, 3);
 				player.credits = numeric(raw.Creds, issues, `${field}.Creds`);
-				// `R/Y` ("ready") is the reliable ready sign; the separate Ultimate flag disagrees with the
-				// points in ~25% of a real capture, so it only decides when the points are missing.
+				// `R/Y` is the ready sign. The separate Ultimate flag is "currently active" (the official HUD
+				// pulses on it), so it contradicts the points whenever an ultimate is in use.
 				const points = raw['Ultimate Points'];
 				if (points === 'R/Y') player.ultimate.ready = true;
 				else {
@@ -505,10 +504,7 @@ export function normalizeGStack(
 						`${field}.Ultimate Points`,
 						2
 					);
-					player.ultimate.ready =
-						player.ultimate.required !== null
-							? false
-							: boolean(raw.Ultimate, issues, `${field}.Ultimate`, true);
+					player.ultimate.ready = player.ultimate.required === null ? null : false;
 				}
 				for (const [index, key] of (['grenade', 'ability1', 'ability2'] as const).entries()) {
 					const value = raw[`Skill ${index + 1} Points`];

@@ -2,10 +2,9 @@
 	import { onMount } from 'svelte';
 	import { createBroadcastClient } from '#lib/broadcast/client.ts';
 	import PlayerCameraOutput from '#lib/broadcast/PlayerCameraOutput.svelte';
-	import { observedCamera } from '#lib/cameras/observed.ts';
+	import { programObservedCamera } from '#lib/cameras/observed.ts';
 	import { pageSecurity } from '#lib/cameras/security.ts';
 	import { createLiveClient } from '#lib/live/client.ts';
-	import { mappedGame } from '#lib/live/selectors.ts';
 	import type { LiveGameEnvelope } from '#lib/live/types.ts';
 	import type { PageProps } from './$types';
 
@@ -15,11 +14,7 @@
 	let telemetry = $state.raw<LiveGameEnvelope | null>(null);
 	let insecure = $state(false);
 	const snapshot = $derived(broadcast.snapshot);
-	const camera = $derived(
-		snapshot && telemetry && ['live', 'retrying'].includes(telemetry.status.health)
-			? observedCamera(mappedGame(snapshot, telemetry), snapshot)
-			: null
-	);
+	const camera = $derived(programObservedCamera(snapshot, telemetry));
 
 	onMount(() => {
 		// OBS stays transparent; open the URL with ?check in a browser to see this warning.

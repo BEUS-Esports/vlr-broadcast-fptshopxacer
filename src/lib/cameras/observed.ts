@@ -1,5 +1,7 @@
 import type { BroadcastPreparedSnapshot } from '#lib/broadcast/types.ts';
-import type { LiveGameState } from '#lib/live/types.ts';
+import { mappedGame } from '#lib/live/selectors.ts';
+import type { BroadcastSnapshot } from '#lib/broadcast/types.ts';
+import type { LiveGameEnvelope, LiveGameState } from '#lib/live/types.ts';
 import { seatId, type SeatId } from './vdo-ninja';
 
 export type ObservedCamera = {
@@ -40,4 +42,16 @@ export function observedCamera(
 		team: row ? { name: row.name, logoPath: row.logoPath } : null,
 		seatId: lineup && booth ? seatId(booth, lineup.slot as 1 | 2 | 3 | 4 | 5) : null
 	};
+}
+
+/**
+ * The camera for the live feed, or null (blank output) unless the provider is `live` and mapped.
+ * Unlike the HUD this never holds the last player while `retrying`.
+ */
+export function programObservedCamera(
+	snapshot: BroadcastSnapshot | null,
+	envelope: LiveGameEnvelope | null
+): ObservedCamera | null {
+	if (!snapshot || envelope?.status.health !== 'live') return null;
+	return observedCamera(mappedGame(snapshot, envelope), snapshot);
 }

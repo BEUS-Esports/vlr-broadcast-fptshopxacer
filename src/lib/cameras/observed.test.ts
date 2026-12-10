@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { BroadcastPreparedSnapshot } from '#lib/broadcast/types.ts';
-import { liveGameFixture } from '#lib/live/fixtures.ts';
+import { liveGameFixture, liveSessionFixture } from '#lib/live/fixtures.ts';
 import type { LiveGameState } from '#lib/live/types.ts';
-import { observedCamera } from './observed';
+import type { BroadcastSnapshot } from '#lib/broadcast/types.ts';
+import { observedCamera, programObservedCamera } from './observed';
 
 type Snapshot = Parameters<typeof observedCamera>[1];
 const lineup = (entryId: string, slot: number) => ({
@@ -82,5 +83,25 @@ describe('observedCamera', () => {
 			portraitPath: null,
 			seatId: null
 		});
+	});
+});
+
+describe('programObservedCamera', () => {
+	const program = {
+		...snapshot(),
+		selection: { tournamentId: 't', matchId: 'm', gameId: 'game-1' }
+	} as unknown as BroadcastSnapshot;
+	const envelope = (health: 'live' | 'retrying', mappingReady = true) => ({
+		version: 1 as const,
+		stream: { epoch: 'e', sequence: 1 },
+		state: live(['left:3']),
+		status: liveSessionFixture({ health, mappingReady })
+	});
+	it('shows the observed player only while the provider is live and mapped', () => {
+		expect(programObservedCamera(program, envelope('live'))?.seatId).toBe('BOOTH1_S3');
+		expect(programObservedCamera(program, envelope('retrying'))).toBeNull();
+		expect(programObservedCamera(program, envelope('live', false))).toBeNull();
+		expect(programObservedCamera(program, null)).toBeNull();
+		expect(programObservedCamera(null, envelope('live'))).toBeNull();
 	});
 });
