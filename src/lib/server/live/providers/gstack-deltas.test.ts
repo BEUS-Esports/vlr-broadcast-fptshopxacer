@@ -116,7 +116,7 @@ describe('GStack safe command protocol', () => {
 			hasSpike: true,
 			extraHealth: 20,
 			shield: { kind: 'regen', current: null, extra: 0 },
-			ultimate: { ready: true, current: 2, required: 8 },
+			ultimate: { ready: false, current: 2, required: 8 },
 			abilities: { ability2: { current: 0, capacity: 2 } }
 		});
 		expect(state.spike.state).toBe('carried');
@@ -157,5 +157,18 @@ describe('GStack safe command protocol', () => {
 			).accepted
 		).toBe(false);
 		expect(accumulator.getSnapshot()).toEqual(before);
+	});
+	it('moves the observed player when a Scoreboard delta carries only PlayerPOV', () => {
+		const accumulator = createGStackAccumulator();
+		accumulator.seed({ ...gstackFixture(), PlayerPOV: 'TeamRight|1' });
+		const observed = () =>
+			normalizeGStack(accumulator.getSnapshot(), context).state!.teams.map(
+				(t) => t.players[0].observed
+			);
+		expect(observed()).toEqual([false, true]);
+		expect(
+			accumulator.apply('[ExecuteJSON]: {"Scoreboard":{"PlayerPOV":"TeamLeft|1"}}').accepted
+		).toBe(true);
+		expect(observed()).toEqual([true, false]);
 	});
 });

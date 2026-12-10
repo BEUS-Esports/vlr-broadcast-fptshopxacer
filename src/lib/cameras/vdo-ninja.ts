@@ -57,6 +57,24 @@ export function previewUrl(seat: SeatId, room: string, password: string) {
 	]);
 }
 
+/** Full-frame program viewer for the observed-player output; transparent until a stream connects. */
+export function programViewUrl(seat: SeatId, room: string, password: string) {
+	return link([
+		['view', seat],
+		['room', room],
+		['password', password],
+		['scene', 0],
+		['cleanoutput', ''],
+		['transparent', ''],
+		['disablehotkeys', ''],
+		['noaudio', ''],
+		['waitmessage', ''],
+		['codec', 'h264'],
+		// shortcut: fixed vb=2000 (tips doc §3.8 range); tune after the multi-PC test in tips doc §5.
+		['vb', 2000]
+	]);
+}
+
 export function directorUrl(room: string, password: string) {
 	return link([
 		['director', room],

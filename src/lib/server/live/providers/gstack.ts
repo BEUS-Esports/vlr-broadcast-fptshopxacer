@@ -1,6 +1,5 @@
 import type { LiveGameState, LiveNormalizationContext, LiveRoundResult } from '#lib/live/types.ts';
 import {
-	boolean,
 	emptyPlayer,
 	emptyState,
 	finish,
@@ -435,6 +434,12 @@ function players(input: unknown): Array<{ slot: number; raw: Record<string, unkn
 		: null;
 }
 
+/** Confirmed from a real capture: 1-based, `TeamLeft|1`..`TeamRight|5`; `|n` is TeamXPlayer{n}. */
+export function parsePlayerPov(raw: unknown): { side: 'left' | 'right'; slot: number } | null {
+	const match = typeof raw === 'string' ? /^Team(Left|Right)\|([1-5])$/.exec(raw) : null;
+	return match ? { side: match[1] === 'Left' ? 'left' : 'right', slot: Number(match[2]) } : null;
+}
+
 export function normalizeGStack(
 	input: unknown,
 	context: LiveNormalizationContext
@@ -447,6 +452,9 @@ export function normalizeGStack(
 		return { state: null, issues: ['Invalid GStack TeamLeft/TeamRight players'] };
 	const issues: string[] = [];
 	const state = emptyState('gstack', context);
+	const pov = parsePlayerPov(wire.PlayerPOV);
+	if (!pov && wire.PlayerPOV !== undefined && wire.PlayerPOV !== null && wire.PlayerPOV !== '')
+		issues.push('PlayerPOV: unrecognized value');
 	state.teams = [left, right].map((list, teamIndex) => {
 		const providerSide = teamIndex === 0 ? 'left' : 'right';
 		return {
@@ -485,13 +493,19 @@ export function normalizeGStack(
 				player.shield.extra = numeric(raw.XShield, issues, `${field}.XShield`, 1000, true);
 				[player.kills, player.deaths, player.assists] = triplet(raw.KDA, issues, `${field}.KDA`, 3);
 				player.credits = numeric(raw.Creds, issues, `${field}.Creds`);
-				player.ultimate.ready = boolean(raw.Ultimate, issues, `${field}.Ultimate`, true);
-				[player.ultimate.current, player.ultimate.required] = triplet(
-					raw['Ultimate Points'],
-					issues,
-					`${field}.Ultimate Points`,
-					2
-				);
+				// `R/Y` is the ready sign. The separate Ultimate flag is "currently active" (the official HUD
+				// pulses on it), so it contradicts the points whenever an ultimate is in use.
+				const points = raw['Ultimate Points'];
+				if (points === 'R/Y') player.ultimate.ready = true;
+				else {
+					[player.ultimate.current, player.ultimate.required] = triplet(
+						points,
+						issues,
+						`${field}.Ultimate Points`,
+						2
+					);
+					player.ultimate.ready = player.ultimate.required === null ? null : false;
+				}
 				for (const [index, key] of (['grenade', 'ability1', 'ability2'] as const).entries()) {
 					const value = raw[`Skill ${index + 1} Points`];
 					const label = `${field}.Skill ${index + 1} Points`;
@@ -500,6 +514,7 @@ export function normalizeGStack(
 						player.abilities[key] = { current, capacity };
 					} else player.abilities[key].current = numeric(value, issues, label);
 				}
+				if (pov) player.observed = pov.side === providerSide && pov.slot === slot;
 				player.capabilities = {
 					health: player.health !== null,
 					enhancedHealth: player.extraHealth !== null,
