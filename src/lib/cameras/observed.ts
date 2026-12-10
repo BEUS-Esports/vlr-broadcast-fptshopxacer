@@ -1,0 +1,43 @@
+import type { BroadcastPreparedSnapshot } from '#lib/broadcast/types.ts';
+import type { LiveGameState } from '#lib/live/types.ts';
+import { seatId, type SeatId } from './vdo-ninja';
+
+export type ObservedCamera = {
+	playerId: string | null;
+	name: string | null; // local display name, else provider observedName
+	portraitPath: string | null;
+	team: { name: string; logoPath: string | null } | null;
+	seatId: SeatId | null; // null when unmapped or no booth/slot
+};
+
+/** The one player the in-game observer is spectating, or null for none or an ambiguous feed. */
+export function observedCamera(
+	state: LiveGameState | null,
+	snapshot: Pick<BroadcastPreparedSnapshot, 'booths' | 'competition' | 'teams' | 'lineups'>
+): ObservedCamera | null {
+	const observed = state?.teams.flatMap((team) =>
+		team.players.filter((player) => player.observed === true).map((player) => ({ team, player }))
+	);
+	if (observed?.length !== 1) return null;
+	const { team, player } = observed[0];
+	const entryId = player.entryId ?? team.entryId;
+	const lineup = player.playerId
+		? snapshot.lineups.find(
+				(row) => row.entryId === entryId && row.player?.playerId === player.playerId
+			)
+		: undefined;
+	const booth =
+		entryId === snapshot.booths.booth1EntryId
+			? 1
+			: entryId === snapshot.booths.booth2EntryId
+				? 2
+				: null;
+	const row = snapshot.teams.find((candidate) => candidate.entryId === entryId);
+	return {
+		playerId: player.playerId,
+		name: lineup?.player?.displayName ?? player.observedName,
+		portraitPath: lineup?.player?.portraitPath ?? null,
+		team: row ? { name: row.name, logoPath: row.logoPath } : null,
+		seatId: lineup && booth ? seatId(booth, lineup.slot as 1 | 2 | 3 | 4 | 5) : null
+	};
+}
